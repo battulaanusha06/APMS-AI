@@ -1,0 +1,19 @@
+﻿# Dependencies & Virtual Environments
+node_modules/
+venv/
+.venv/
+__pycache__/
+
+# Build & Cache
+dist/
+.vite/
+
+# Environment & Local DB
+.env
+*.db
+*.sqlite3
+
+# Archives & OS files
+*.zip
+.DS_Store
+Thumbs.db
