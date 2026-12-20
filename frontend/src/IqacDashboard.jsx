@@ -1,44 +1,88 @@
-﻿import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { LayoutDashboard, ShieldCheck, ClipboardCheck, LogOut, Bell, Users, ClipboardList, BookOpen, ShieldAlert, FilePenLine, Lightbulb } from "lucide-react";
-
-const qualityMetrics = [
-  { criterion: "Criterion 1.3 · Curriculum Enrichment & Project Learning", evidence: "100% batches mapped to POs & PSOs", compliance: "Compliant", score: "A+" },
-  { criterion: "Criterion 2.6 · Student Performance & Learning Outcomes", evidence: "Weekly rubric-based guide evaluations recorded", compliance: "Compliant", score: "A+" },
-  { criterion: "Criterion 3.4 · Research Publications & Innovation", evidence: "54 student manuscripts & 11 patent filings tracked", compliance: "In Audit", score: "A" },
-  { criterion: "Criterion 5.1 · Student Support & Grievance Redressal", evidence: "Zero unresolved batch grievances > 7 days", compliance: "Compliant", score: "A+" }
-];
+﻿import { useNavigate } from "react-router-dom";
+import { LayoutDashboard, ShieldCheck, ClipboardCheck, LogOut, Bell, Users, ClipboardList, BookOpen, ShieldAlert, FilePenLine, Menu, X, Home } from "lucide-react";
 
 const modules = [
-  ["01", "Notifications", "Announcements, weekly submission deadlines, guide feedback and review alerts.", "notifications"],
-  ["02", "Batch Activities", "Shared batch workspace where team members collaborate on one project and one weekly timeline.", "batch-activities"],
-  ["03", "Previous Project Repository & Title Recommendation", "Curated archive of past AITAM projects paired with AI topic suggestions and duplicate similarity checks.", "project-repo-recommendation"],
-  ["04", "RM Activities", "Structured Research Methodology milestones, literature survey tasks and evaluation rubrics.", "rm-activities"],
-  ["05", "Grievance System", "Transparent channel for students and guides to raise and track project-related concerns.", "grievance-system"],
-  ["06", "Technical Paper Writing", "Guided manuscript preparation, formatting checks and publication readiness support.", "technical-paper-writing"]
+  { Icon: Bell, name: "Notifications", desc: "IQAC audit schedules, NAAC/NBA documentation alerts.", slug: "notifications" },
+  { Icon: Users, name: "Batch Activities", desc: "Audit trail of batch meetings and guide interactions.", slug: "batch-activities" },
+  { Icon: BookOpen, name: "Previous Project Repository & Title Recommendation", desc: "Sample best-practice projects & AI similarity audit logs.", slug: "project-repo-recommendation" },
+  { Icon: ClipboardList, name: "RM Activities", desc: "Outcome-Based Education (OBE) & PO-PSO attainment rubrics.", slug: "rm-activities" },
+  { Icon: ShieldAlert, name: "Grievance System", desc: "Transparency and turnaround-time quality audit.", slug: "grievance-system" },
+  { Icon: FilePenLine, name: "Technical Paper Writing", desc: "Quality assurance of student research outputs.", slug: "technical-paper-writing" }
 ];
 
 export default function IqacDashboard() {
   const navigate = useNavigate();
-  const [notice, setNotice] = useState("");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  useEffect(() => {
+    document.body.style.overflow = mobileMenuOpen ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
+  }, [mobileMenuOpen]);
+  const user = JSON.parse(sessionStorage.getItem("apms_user") || "{}");
+  const fullName = `${user.first_name || ""} ${user.last_name || ""}`.trim() || user.username || "IQAC Coordinator";
+  const initials = fullName.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
+
+  const openModule = (slug) => {
+    sessionStorage.setItem("apms_role_label", "IQAC");
+    sessionStorage.setItem("apms_dashboard_path", "/rd-iqac");
+    navigate(`/modules/${slug}`);
+  };
 
   return (
     <div className="student-shell">
-      <aside className="student-sidebar">
+      <header className="mobile-dashboard-header">
+        <div className="mobile-header-left">
+          <button
+            type="button"
+            className="mobile-icon-btn"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            aria-label="Toggle Menu"
+          >
+            {mobileMenuOpen ? <X size={19} /> : <Menu size={19} />}
+          </button>
+          <span className="mobile-header-title">APMS-AI</span>
+        </div>
+        <div className="mobile-header-actions">
+          <button
+            type="button"
+            className="mobile-icon-btn"
+            onClick={() => { setMobileMenuOpen(false); navigate("/"); }}
+            aria-label="Go to Home"
+          >
+            <Home size={18} />
+          </button>
+          <button
+            type="button"
+            className="mobile-icon-btn"
+            onClick={() => {
+              sessionStorage.removeItem("apms_user");
+              setMobileMenuOpen(false);
+              navigate("/");
+            }}
+            aria-label="Sign out"
+          >
+            <LogOut size={18} />
+          </button>
+        </div>
+      </header>
+      <div
+        className={mobileMenuOpen ? "mobile-drawer-overlay show" : "mobile-drawer-overlay"}
+        onClick={() => setMobileMenuOpen(false)}
+      />
+      <aside className={mobileMenuOpen ? "student-sidebar mobile-open" : "student-sidebar"}>
         <a className="student-brand" href="#top">
           <div className="brand-logo">A</div>
           <div>
             <strong>APMS-AI</strong>
-            <small>IQAC PORTAL · AITAM</small>
+            <small>IQAC PORTAL</small>
           </div>
         </a>
         <div className="sidebar-label">QUALITY ASSURANCE</div>
         <nav>
           <button className="active" onClick={() => document.getElementById("top")?.scrollIntoView({ behavior: "smooth" })}><LayoutDashboard size={15} /> Quality Overview</button>
           <button onClick={() => document.getElementById("naac")?.scrollIntoView({ behavior: "smooth" })}><ShieldCheck size={15} /> NAAC / NBA Audit</button>
-          <button onClick={() => document.getElementById("modules")?.scrollIntoView({ behavior: "smooth" })}><ClipboardCheck size={15} /> Core Modules</button>
+          <button onClick={() => document.getElementById("modules")?.scrollIntoView({ behavior: "smooth" })}><ClipboardCheck size={15} /> Six Core Modules</button>
         </nav>
-        <button className="sidebar-logout" onClick={() => navigate("/")}><LogOut size={15} /> Sign out</button>
+        <button className="sidebar-logout" onClick={() => { sessionStorage.removeItem("apms_user"); navigate("/"); }}><LogOut size={15} /> Sign out</button>
       </aside>
 
       <main className="student-main" id="top">
@@ -48,10 +92,10 @@ export default function IqacDashboard() {
             <h1>IQAC Dashboard</h1>
           </div>
           <div className="student-user">
-            <div className="avatar">IQ</div>
+            <div className="avatar">{initials}</div>
             <div>
-              <strong>Dr. G. V. S. N. R. V. Prasad</strong>
-              <small>IQA2026001 · Coordinator, IQAC AITAM</small>
+              <strong>{fullName}</strong>
+              <small>{user.college_id || "ID Not Set"} · IQAC</small>
             </div>
           </div>
         </header>
@@ -59,53 +103,43 @@ export default function IqacDashboard() {
         <section className="welcome-banner">
           <div>
             <span>QUALITY ASSURANCE & ACCREDITATION WORKSPACE</span>
-            <h2>Welcome, IQAC Coordinator · AITAM Tekkali</h2>
-            <p>Audit Outcome-Based Education (OBE) compliance, PO-PSO attainment mapping, guide review regularity, and NAAC/NBA project documentation.</p>
+            <h2>Welcome, {fullName}</h2>
+            <p>Email: {user.email || "Not provided"} · Mobile: {user.mobile || "Not provided"}</p>
           </div>
           <div className="batch-chip">
-            <small>ACCREDITATION STATUS</small>
+            <small>ACCREDITATION</small>
             <strong>NAAC 'A+' · NBA TIER-I</strong>
           </div>
         </section>
 
-        {notice && <div className="dashboard-notice"><span>{notice}</span><button onClick={() => setNotice("")}>×</button></div>}
-
         <section className="stat-grid">
-          <article className="stat-card"><span>PO-PSO MAPPING</span><strong>100%</strong><small>All 34 CSM batches mapped</small></article>
-          <article className="stat-card"><span>GUIDE AUDIT TRAIL</span><strong>94%</strong><small>Timestamped weekly feedback</small></article>
-          <article className="stat-card"><span>PLAGIARISM COMPLIANCE</span><strong>98.8%</strong><small>Verified via AI similarity check</small></article>
-          <article className="stat-card"><span>NAAC SSR READINESS</span><strong>Ready</strong><small>Digital evidence archived</small></article>
+          <article className="stat-card"><span>PO-PSO MAPPING</span><strong>—</strong><small>No batch data yet</small></article>
+          <article className="stat-card"><span>GUIDE AUDIT TRAIL</span><strong>—</strong><small>No data available</small></article>
+          <article className="stat-card"><span>PLAGIARISM CHECK</span><strong>—</strong><small>No data available</small></article>
+          <article className="stat-card"><span>SSR EVIDENCE</span><strong>00</strong><small>No dossiers uploaded</small></article>
         </section>
 
         <section className="content-card" id="naac">
           <div className="card-heading">
             <div>
-              <span className="section-label">ACCREDITATION & OBE COMPLIANCE</span>
+              <span className="section-label">ACCREDITATION & OBE CRITERIA</span>
               <h2>NAAC & NBA Project Quality Audit Matrix</h2>
             </div>
-            <button className="primary-button compact-btn" onClick={() => setNotice("NAAC / NBA Criterion-1 & Criterion-2 Project Audit Report generated.")}>
-              Generate IQAC Audit Report
-            </button>
+            <span className="status-pill muted">Standard Criteria</span>
           </div>
           <div className="table-wrap">
             <table className="progress-table">
               <thead>
                 <tr>
                   <th>ACCREDITATION CRITERION</th>
-                  <th>DIGITAL EVIDENCE IN APMS-AI</th>
-                  <th>AUDIT STATUS</th>
-                  <th>GRADE</th>
+                  <th>EXPECTED EVIDENCE</th>
+                  <th>CURRENT STATUS</th>
                 </tr>
               </thead>
               <tbody>
-                {qualityMetrics.map((m) => (
-                  <tr key={m.criterion}>
-                    <td><strong>{m.criterion}</strong></td>
-                    <td>{m.evidence}</td>
-                    <td><span className={`status-pill ${m.compliance === "Compliant" ? "green" : "amber"}`}>{m.compliance}</span></td>
-                    <td><strong>{m.score}</strong></td>
-                  </tr>
-                ))}
+                <tr><td><strong>Criterion 1.3 · Curriculum & Project Learning</strong></td><td>PO-PSO mapped problem statements</td><td>No data yet</td></tr>
+                <tr><td><strong>Criterion 2.6 · Learning Outcomes</strong></td><td>Weekly rubric-based guide evaluations</td><td>No data yet</td></tr>
+                <tr><td><strong>Criterion 3.4 · Research & Innovation</strong></td><td>Student manuscripts & patent filings</td><td>No data yet</td></tr>
               </tbody>
             </table>
           </div>
@@ -119,11 +153,18 @@ export default function IqacDashboard() {
             </div>
           </div>
           <div className="student-module-grid">
-            {modules.map(([icon, name, desc, slug]) => (<article className="student-module" key={name} style={{ cursor: "pointer" }} onClick={() => { sessionStorage.setItem("apms_role_label", "IQAC"); sessionStorage.setItem("apms_dashboard_path", "/iqac"); navigate("/modules/" + slug); }}><span style={{ fontWeight: 800, fontSize: "13px", color: "#a32026" }}>{icon}</span><h3>{name}</h3><p>{desc}</p><button type="button" onClick={(e) => { e.stopPropagation(); sessionStorage.setItem("apms_role_label", "IQAC"); sessionStorage.setItem("apms_dashboard_path", "/iqac"); navigate("/modules/" + slug); }}>Open module ?</button></article>))}
+            {modules.map(({ Icon, name, desc, slug }) => (
+              <article className="student-module" key={name}>
+                <div className="mod-icon-badge"><Icon size={17} /></div>
+                <h3>{name}</h3>
+                <p>{desc}</p>
+                <button onClick={() => openModule(slug)}>Open module →</button>
+              </article>
+            ))}
           </div>
         </section>
 
-        <footer className="student-footer">© 2026 APMS-AI · Internal Quality Assurance Cell (IQAC), AITAM Tekkali</footer>
+        <footer className="student-footer"> 2026 APMS-AI Portal · AITAM Tekkali</footer>
       </main>
     </div>
   );

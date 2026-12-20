@@ -1,28 +1,79 @@
-﻿import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { LayoutDashboard, TrendingUp, Award, LogOut, Bell, Users, ClipboardList, BookOpen, ShieldAlert, FilePenLine, Lightbulb } from "lucide-react";
+﻿import { useNavigate } from "react-router-dom";
+import { LayoutDashboard, TrendingUp, Award, LogOut, Bell, Users, ClipboardList, BookOpen, ShieldAlert, FilePenLine, Menu, X, Home } from "lucide-react";
 
 const modules = [
-  ["01", "Notifications", "Announcements, weekly submission deadlines, guide feedback and review alerts.", "notifications"],
-  ["02", "Batch Activities", "Shared batch workspace where team members collaborate on one project and one weekly timeline.", "batch-activities"],
-  ["03", "Previous Project Repository & Title Recommendation", "Curated archive of past AITAM projects paired with AI topic suggestions and duplicate similarity checks.", "project-repo-recommendation"],
-  ["04", "RM Activities", "Structured Research Methodology milestones, literature survey tasks and evaluation rubrics.", "rm-activities"],
-  ["05", "Grievance System", "Transparent channel for students and guides to raise and track project-related concerns.", "grievance-system"],
-  ["06", "Technical Paper Writing", "Guided manuscript preparation, formatting checks and publication readiness support.", "technical-paper-writing"]
+  { Icon: Bell, name: "Notifications", desc: "Executive alerts, institutional milestones and policy updates.", slug: "notifications" },
+  { Icon: Users, name: "Batch Activities", desc: "Macro-level project progress across all programs.", slug: "batch-activities" },
+  { Icon: BookOpen, name: "Previous Project Repository & Title Recommendation", desc: "Multi-year archive paired with AI novelty checks.", slug: "project-repo-recommendation" },
+  { Icon: ClipboardList, name: "RM Activities", desc: "Institutional research methodology standards.", slug: "rm-activities" },
+  { Icon: ShieldAlert, name: "Grievance System", desc: "High-level grievance resolution oversight.", slug: "grievance-system" },
+  { Icon: FilePenLine, name: "Technical Paper Writing", desc: "Student & faculty publication outcomes.", slug: "technical-paper-writing" }
 ];
 
 export default function DirectorDashboard() {
   const navigate = useNavigate();
-  const [notice, setNotice] = useState("");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  useEffect(() => {
+    document.body.style.overflow = mobileMenuOpen ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
+  }, [mobileMenuOpen]);
+  const user = JSON.parse(sessionStorage.getItem("apms_user") || "{}");
+  const fullName = `${user.first_name || ""} ${user.last_name || ""}`.trim() || user.username || "Director";
+  const initials = fullName.split(" ").map((p) => p[0]).join("").slice(0, 2).toUpperCase();
+
+  const openModule = (slug) => {
+    sessionStorage.setItem("apms_role_label", "Director");
+    sessionStorage.setItem("apms_dashboard_path", "/principal-director");
+    navigate(`/modules/${slug}`);
+  };
 
   return (
     <div className="student-shell">
-      <aside className="student-sidebar">
+      <header className="mobile-dashboard-header">
+        <div className="mobile-header-left">
+          <button
+            type="button"
+            className="mobile-icon-btn"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            aria-label="Toggle Menu"
+          >
+            {mobileMenuOpen ? <X size={19} /> : <Menu size={19} />}
+          </button>
+          <span className="mobile-header-title">APMS-AI</span>
+        </div>
+        <div className="mobile-header-actions">
+          <button
+            type="button"
+            className="mobile-icon-btn"
+            onClick={() => { setMobileMenuOpen(false); navigate("/"); }}
+            aria-label="Go to Home"
+          >
+            <Home size={18} />
+          </button>
+          <button
+            type="button"
+            className="mobile-icon-btn"
+            onClick={() => {
+              sessionStorage.removeItem("apms_user");
+              setMobileMenuOpen(false);
+              navigate("/");
+            }}
+            aria-label="Sign out"
+          >
+            <LogOut size={18} />
+          </button>
+        </div>
+      </header>
+      <div
+        className={mobileMenuOpen ? "mobile-drawer-overlay show" : "mobile-drawer-overlay"}
+        onClick={() => setMobileMenuOpen(false)}
+      />
+      <aside className={mobileMenuOpen ? "student-sidebar mobile-open" : "student-sidebar"}>
         <a className="student-brand" href="#top">
           <div className="brand-logo">A</div>
           <div>
             <strong>APMS-AI</strong>
-            <small>DIRECTOR PORTAL · AITAM</small>
+            <small>DIRECTOR PORTAL</small>
           </div>
         </a>
         <div className="sidebar-label">STRATEGIC OVERSIGHT</div>
@@ -31,13 +82,13 @@ export default function DirectorDashboard() {
             <LayoutDashboard size={15} /> Executive Summary
           </button>
           <button onClick={() => document.getElementById("benchmarks")?.scrollIntoView({ behavior: "smooth" })}>
-            <TrendingUp size={15} /> Strategic KPIs
+            <TrendingUp size={15} /> Strategic Benchmarks
           </button>
           <button onClick={() => document.getElementById("modules")?.scrollIntoView({ behavior: "smooth" })}>
-            <Award size={15} /> Core Modules
+            <Award size={15} /> Six Core Modules
           </button>
         </nav>
-        <button className="sidebar-logout" onClick={() => navigate("/")}>
+        <button className="sidebar-logout" onClick={() => { sessionStorage.removeItem("apms_user"); navigate("/"); }}>
           <LogOut size={15} /> Sign out
         </button>
       </aside>
@@ -49,10 +100,10 @@ export default function DirectorDashboard() {
             <h1>Director Dashboard</h1>
           </div>
           <div className="student-user">
-            <div className="avatar">DR</div>
+            <div className="avatar">{initials}</div>
             <div>
-              <strong>Prof. V. V. Nageswara Rao</strong>
-              <small>DIR2026001 · Director, AITAM Tekkali</small>
+              <strong>{fullName}</strong>
+              <small>{user.college_id || "ID Not Set"} · Director</small>
             </div>
           </div>
         </header>
@@ -60,52 +111,43 @@ export default function DirectorDashboard() {
         <section className="welcome-banner">
           <div>
             <span>STRATEGIC LEADERSHIP WORKSPACE</span>
-            <h2>Welcome, Director · AITAM Tekkali</h2>
-            <p>High-level overview of institutional innovation, industry-aligned capstone projects, and research publication metrics.</p>
+            <h2>Welcome, {fullName}</h2>
+            <p>Email: {user.email || "Not provided"} · Mobile: {user.mobile || "Not provided"}</p>
           </div>
           <div className="batch-chip">
             <small>ACADEMIC YEAR</small>
-            <strong>2026–2027 · AUTONOMOUS</strong>
+            <strong>NO DATA ADDED YET</strong>
           </div>
         </section>
 
-        {notice && (
-          <div className="dashboard-notice">
-            <span>{notice}</span>
-            <button onClick={() => setNotice("")}>×</button>
-          </div>
-        )}
-
         <section className="stat-grid">
-          <article className="stat-card"><span>INDUSTRY PROJECTS</span><strong>42</strong><small>25.6% industry-mentored batches</small></article>
-          <article className="stat-card"><span>AI & ML CAPSTONES</span><strong>68</strong><small>Across CSM, CSE & CSD</small></article>
-          <article className="stat-card"><span>PAPER SUBMISSIONS</span><strong>54</strong><small>IEEE / Springer / Scopus targets</small></article>
-          <article className="stat-card"><span>PATENT PROPOSALS</span><strong>11</strong><small>Screened via R&D Cell</small></article>
+          <article className="stat-card"><span>INDUSTRY PROJECTS</span><strong>00</strong><small>No data available</small></article>
+          <article className="stat-card"><span>AI & ML CAPSTONES</span><strong>00</strong><small>No data available</small></article>
+          <article className="stat-card"><span>PAPER SUBMISSIONS</span><strong>00</strong><small>No data available</small></article>
+          <article className="stat-card"><span>PATENT PROPOSALS</span><strong>00</strong><small>No data available</small></article>
         </section>
 
         <section className="content-card" id="benchmarks">
           <div className="card-heading">
             <div>
-              <span className="section-label">INSTITUTIONAL OUTCOMES</span>
-              <h2>Strategic Project Quality & Innovation Benchmarks</h2>
+              <span className="section-label">STRATEGIC GUIDELINES</span>
+              <h2>Institutional Project Quality Targets</h2>
             </div>
-            <span className="status-pill green">NAAC A+ Aligned</span>
+            <span className="status-pill muted">Standard Criteria</span>
           </div>
           <div className="table-wrap">
             <table className="progress-table">
               <thead>
                 <tr>
                   <th>STRATEGIC PARAMETER</th>
-                  <th>TARGET (AY 2026–27)</th>
-                  <th>CURRENT ACHIEVEMENT</th>
-                  <th>STATUS</th>
+                  <th>STANDARD TARGET</th>
+                  <th>CURRENT DATA</th>
                 </tr>
               </thead>
               <tbody>
-                <tr><td><strong>On-Time Weekly Progress Reporting</strong></td><td>95%</td><td>90.2%</td><td><span className="status-pill green">On Track</span></td></tr>
-                <tr><td><strong>Zero-Similarity Original Project Titles</strong></td><td>100%</td><td>98.8% (AI Verified)</td><td><span className="status-pill green">Verified</span></td></tr>
-                <tr><td><strong>Scopus / IEEE Conference Manuscripts</strong></td><td>60 Papers</td><td>54 Drafts Ready</td><td><span className="status-pill amber">In Progress</span></td></tr>
-                <tr><td><strong>Societal & Rural Impact Projects</strong></td><td>30 Batches</td><td>34 Batches</td><td><span className="status-pill green">Exceeded</span></td></tr>
+                <tr><td><strong>On-Time Weekly Progress Reporting</strong></td><td>95%</td><td>No data yet</td></tr>
+                <tr><td><strong>Originality / Similarity Threshold</strong></td><td>&lt; 15% Similarity</td><td>No data yet</td></tr>
+                <tr><td><strong>Conference / Journal Manuscripts</strong></td><td>Department-wise Target</td><td>No data yet</td></tr>
               </tbody>
             </table>
           </div>
@@ -119,11 +161,18 @@ export default function DirectorDashboard() {
             </div>
           </div>
           <div className="student-module-grid">
-            {modules.map(([icon, name, desc, slug]) => (<article className="student-module" key={name} style={{ cursor: "pointer" }} onClick={() => { sessionStorage.setItem("apms_role_label", "Director"); sessionStorage.setItem("apms_dashboard_path", "/director"); navigate("/modules/" + slug); }}><span style={{ fontWeight: 800, fontSize: "13px", color: "#a32026" }}>{icon}</span><h3>{name}</h3><p>{desc}</p><button type="button" onClick={(e) => { e.stopPropagation(); sessionStorage.setItem("apms_role_label", "Director"); sessionStorage.setItem("apms_dashboard_path", "/director"); navigate("/modules/" + slug); }}>Open module ?</button></article>))}
+            {modules.map(({ Icon, name, desc, slug }) => (
+              <article className="student-module" key={name}>
+                <div className="mod-icon-badge"><Icon size={17} /></div>
+                <h3>{name}</h3>
+                <p>{desc}</p>
+                <button onClick={() => openModule(slug)}>Open module →</button>
+              </article>
+            ))}
           </div>
         </section>
 
-        <footer className="student-footer">© 2026 APMS-AI · Aditya Institute of Technology and Management, Tekkali</footer>
+        <footer className="student-footer"> 2026 APMS-AI Portal · AITAM Tekkali</footer>
       </main>
     </div>
   );

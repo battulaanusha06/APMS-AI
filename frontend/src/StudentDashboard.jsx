@@ -1,320 +1,446 @@
-import { useState } from "react";
+import { Menu, X, Home, LogOut } from "lucide-react";
+﻿import { useEffect,  useState  } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  LayoutDashboard, Users, UserCheck, FolderKanban, Clock, CheckSquare,
-  Bell, CalendarRange, ClipboardList, BookOpen, ShieldAlert, FilePenLine,
-  Lightbulb, LogOut, Pencil, CheckCircle2, Mail, ArrowRight, Info
-} from "lucide-react";
-
-const initialWeeks = [
-  { week: 1, submitted: true, status: "Reviewed", feedback: "Good project understanding. Continue with requirement analysis.", date: "02 Dec 2026", submittedBy: "Anusha (23A51A4237)" },
-  { week: 2, submitted: true, status: "Verified", feedback: "Requirements are clear. Add the use-case diagram in the next update.", date: "09 Dec 2026", submittedBy: "Rahul (23A51A4250)" },
-  { week: 3, submitted: false, status: "Not Submitted", feedback: "", date: "", submittedBy: "" },
-  { week: 4, submitted: false, status: "Not Submitted", feedback: "", date: "", submittedBy: "" }
-];
-
-const members = [
-  ["Anusha Battula", "23A51A4237", "Batch Representative · CGPA 9.14"],
-  ["Rahul Kumar", "23A51A4250", "Team Member · CGPA 8.08"],
-  ["Kavya Reddy", "23A51A4246", "Team Member · CGPA 8.04"],
-  ["Varun Teja", "24A55A4211", "Team Member"]
-];
 
 const modules = [
-  ["01", "Notifications", "Announcements, weekly submission deadlines, guide feedback and review alerts.", "notifications"],
-  ["02", "Batch Activities", "Shared batch workspace where team members collaborate on one project and one weekly timeline.", "batch-activities"],
-  ["03", "Previous Project Repository & Title Recommendation", "Curated archive of past AITAM projects paired with AI topic suggestions and duplicate similarity checks.", "project-repo-recommendation"],
-  ["04", "RM Activities", "Structured Research Methodology milestones, literature survey tasks and evaluation rubrics.", "rm-activities"],
-  ["05", "Grievance System", "Transparent channel for students and guides to raise and track project-related concerns.", "grievance-system"],
-  ["06", "Technical Paper Writing", "Guided manuscript preparation, formatting checks and publication readiness support.", "technical-paper-writing"]
+  ["", "Notifications", "View project alerts, deadlines and announcements.", "notifications"],
+  ["", "Batch Activities", "View shared batch schedules and milestone calendars.", "batch-activities"],
+  ["", "Previous Project Repository & Title Recommendation", "Explore archive & check title novelty with AI.", "project-repo-recommendation"],
+  ["", "RM Activities", "Check Research Methodology rubrics and criteria.", "rm-activities"],
+  ["", "Grievance System", "Raise and track project or resource concerns.", "grievance-system"],
+  ["", "Technical Paper Writing", "IEEE/Springer checklists and abstract evaluator.", "technical-paper-writing"]
 ];
 
 export default function StudentDashboard() {
   const navigate = useNavigate();
-  const [title, setTitle] = useState("AI-Assisted Academic Project Management & Delay Prediction System");
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(title);
-  const [weeks, setWeeks] = useState(initialWeeks);
-  const [activeWeek, setActiveWeek] = useState(3);
-  const [work, setWork] = useState("");
-  const [challenges, setChallenges] = useState("");
-  const [nextPlan, setNextPlan] = useState("");
-  const [submitter, setSubmitter] = useState("Anusha Battula (23A51A4237)");
-  const [notice, setNotice] = useState("");
-  const [activeNav, setActiveNav] = useState("Dashboard");
-
-  const submitProgress = (e) => {
+  const currentUser = (() => {
+    try { return JSON.parse(sessionStorage.getItem("apms_user") || "{}"); }
+    catch { return {}; }
+  })();
+  const isSuperAdmin = currentUser.role === "Super Admin";
+  const handleSaveProjectTitle = (e) => {
     e.preventDefault();
-    const current = weeks.find((w) => w.week === activeWeek);
-    if (!work.trim() || !nextPlan.trim()) {
-      setNotice("Please enter completed work and next week's plan.");
+    if (!titleDraft.trim()) return;
+    setProjectTitle(titleDraft.trim());
+    setTitleEditing(false);
+    setStudentNotice("Project title saved locally. Waiting for coordinator/guide verification.");
+  };
+
+  const handleSubmitWeeklyProgress = (e) => {
+    e.preventDefault();
+    if (!workDone.trim() || !nextPlan.trim()) {
+      setStudentNotice("Please enter both Work Completed and Next Week's Plan.");
       return;
     }
-    if (current?.submitted) {
-      setNotice("This week's batch report has already been submitted.");
-      return;
-    }
-    setWeeks((old) =>
-      old.map((w) =>
-        w.week === activeWeek
-          ? {
-              ...w,
-              submitted: true,
-              status: "Submitted",
-              feedback: "",
-              date: new Date().toLocaleDateString("en-GB", {
-                day: "2-digit",
-                month: "short",
-                year: "numeric"
-              }),
-              submittedBy: submitter
-            }
-          : w
-      )
-    );
-    setNotice(`Week ${activeWeek} batch progress submitted successfully. It is now awaiting guide review.`);
-    setWork("");
+    const today = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+    setSubmittedReports((prev) => [
+      {
+        week: weekNum,
+        submittedBy: currentUser.name || currentUser.username || "Student",
+        date: today,
+        work: workDone.trim(),
+        challenges: challenges.trim(),
+        nextPlan: nextPlan.trim(),
+        status: "Submitted"
+      },
+      ...prev.filter((r) => r.week !== weekNum)
+    ]);
+    setWorkDone("");
     setChallenges("");
     setNextPlan("");
+    setWeekNum((w) => w + 1);
+    setStudentNotice("Week " + weekNum + " progress submitted successfully and awaiting guide review.");
   };
+  const [adminEditMode, setAdminEditMode] = useState(true);
+  const [projectTitle, setProjectTitle] = useState("");
+  const [titleDraft, setTitleDraft] = useState("");
+  const [titleEditing, setTitleEditing] = useState(false);
+  const [projectDomain, setProjectDomain] = useState("");
+  const [weekNum, setWeekNum] = useState(1);
+  const [workDone, setWorkDone] = useState("");
+  const [challenges, setChallenges] = useState("");
+  const [nextPlan, setNextPlan] = useState("");
+  const [submittedReports, setSubmittedReports] = useState([]);
+  const [studentNotice, setStudentNotice] = useState("");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  useEffect(() => {
+    document.body.style.overflow = mobileMenuOpen ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
+  }, [mobileMenuOpen]);
+  const user = JSON.parse(sessionStorage.getItem("apms_user") || "{}");
+  const fullName = `${user.first_name || ""} ${user.last_name || ""}`.trim() || user.username || "Student";
+  const initials = fullName
+    .split(" ")
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
 
-  const saveTitle = () => {
-    if (!draft.trim()) return;
-    setTitle(draft.trim());
-    setEditing(false);
-    setNotice("Project title updated in this demo. Guide approval workflow will be connected with the backend.");
-  };
+  const [activeNav, setActiveNav] = useState("Dashboard");
 
-  const navConfig = [
-    { label: "Dashboard", Icon: LayoutDashboard, target: "top" },
-    { label: "My Batch Members", Icon: Users, target: "members" },
-    { label: "My Project Guide", Icon: UserCheck, target: "guide" },
-    { label: "My Project", Icon: FolderKanban, target: "project" },
-    { label: "Weekly Progress", Icon: Clock, target: "weekly" },
-    { label: "Tasks & Deadlines", Icon: CheckSquare, target: "tasks" },
-    { label: "Notifications", Icon: Bell, target: "notifications" },
-    { label: "Batch Activities", Icon: CalendarRange, target: "modules" },
-    { label: "RM Activities", Icon: ClipboardList, target: "modules" },
-    { label: "Previous Project Repository", Icon: BookOpen, target: "modules" },
-    { label: "Grievance System", Icon: ShieldAlert, target: "modules" },
-    { label: "Technical Paper Writing", Icon: FilePenLine, target: "modules" },
-    { label: "Project Title Recommendation", Icon: Lightbulb, target: "modules" }
+  const navItems = [
+    ["Dashboard", "top", "⌂"],
+    ["My Batch", "members", ""],
+    ["Project Guide", "guide", "♙"],
+    ["Project Info", "project", "▣"],
+    ["Weekly Progress", "weekly", "◷"],
+    ["Tasks & Deadlines", "tasks", "☷"],
+    ["Notifications", "notifications", ""],
+    ["Core Modules", "modules", "▦"]
   ];
 
   const scrollTo = (id, label) => {
     setActiveNav(label);
+    setMobileMenuOpen(false);
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const handleLogout = () => {
+    sessionStorage.removeItem("apms_user");
+    navigate("/");
   };
 
   return (
     <div className="student-shell">
-      <aside className="student-sidebar">
+      <header className="mobile-dashboard-header">
+        <div className="mobile-header-left">
+          <button
+            type="button"
+            className="mobile-icon-btn"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            aria-label="Toggle Menu"
+          >
+            {mobileMenuOpen ? <X size={19} /> : <Menu size={19} />}
+          </button>
+          <span className="mobile-header-title">APMS-AI</span>
+        </div>
+        <div className="mobile-header-actions">
+          <button
+            type="button"
+            className="mobile-icon-btn"
+            onClick={() => { setMobileMenuOpen(false); navigate("/"); }}
+            aria-label="Go to Home"
+          >
+            <Home size={18} />
+          </button>
+          <button
+            type="button"
+            className="mobile-icon-btn"
+            onClick={() => {
+              sessionStorage.removeItem("apms_user");
+              setMobileMenuOpen(false);
+              navigate("/");
+            }}
+            aria-label="Sign out"
+          >
+            <LogOut size={18} />
+          </button>
+        </div>
+      </header>
+      <div
+        className={mobileMenuOpen ? "mobile-drawer-overlay show" : "mobile-drawer-overlay"}
+        onClick={() => setMobileMenuOpen(false)}
+      />
+      <aside className={mobileMenuOpen ? "student-sidebar mobile-open" : "student-sidebar"}>
         <a className="student-brand" href="#top">
           <div className="brand-logo">A</div>
           <div>
             <strong>APMS-AI</strong>
-            <small>STUDENT PORTAL · CSM</small>
+            <small>STUDENT PORTAL</small>
           </div>
         </a>
         <div className="sidebar-label">WORKSPACE</div>
         <nav>
-          {navConfig.map(({ label, Icon, target }) => (
+          {navItems.map(([label, target, icon]) => (
             <button
               key={label}
               className={activeNav === label ? "active" : ""}
               onClick={() => scrollTo(target, label)}
             >
-              <Icon size={15} />
-              <span>{label}</span>
+              <span>{icon}</span>
+              {label}
             </button>
           ))}
         </nav>
-        <button className="sidebar-logout" onClick={() => navigate("/")}>
-          <LogOut size={15} /> Sign out
+        <button className="sidebar-logout" onClick={handleLogout}>
+           Sign out
         </button>
       </aside>
+
       <main className="student-main" id="top">
         <header className="student-topbar">
           <div>
-            <span className="eyebrow">ADITYA INSTITUTE OF TECHNOLOGY & MANAGEMENT · CSM-I</span>
+            <span className="eyebrow">APMS-AI PORTAL · {user.department || "DEPARTMENT NOT SET"}</span>
             <h1>Student Dashboard</h1>
           </div>
           <div className="student-user">
-            <div className="avatar">AB</div>
+            <div className="avatar">{initials}</div>
             <div>
-              <strong>Anusha Battula</strong>
-              <small>23A51A4237 · Batch-SI-1 (CSM-I)</small>
+              <strong>{fullName}</strong>
+              <small>{user.college_id || "ID Not Set"} · {user.department || "—"}</small>
             </div>
           </div>
         </header>
+
         <section className="welcome-banner">
           <div>
-            <span>WELCOME BACK</span>
-            <h2>Batch-SI-1 Shared Project Workspace</h2>
-            <p>All members share one project, one guide, and one consolidated weekly progress history.</p>
+            <span>WELCOME, {fullName.toUpperCase()}</span>
+            <h2>Your batch project workspace</h2>
+            <p>Email: {user.email || "Not provided"} · Mobile: {user.mobile || "Not provided"}</p>
           </div>
           <div className="batch-chip">
             <small>YOUR BATCH</small>
-            <strong>Batch-SI-1 · CSM-I</strong>
+            <strong>BATCH NOT ASSIGNED</strong>
           </div>
         </section>
 
-        {notice && (
-          <div className="dashboard-notice">
-            <span>{notice}</span>
-            <button onClick={() => setNotice("")}>×</button>
-          </div>
+        {isSuperAdmin && (
+          <section className="content-card" style={{ marginBottom: "18px", borderLeft: "4px solid #8b1c22", background: "#fdf6f6" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
+              <div>
+                <span className="section-label">SUPER ADMIN OVERSIGHT</span>
+                <h3 style={{ margin: "2px 0 4px" }}>Student Portal Edit Mode is {adminEditMode ? "ON" : "OFF"}</h3>
+                <p style={{ margin: 0, fontSize: "12px", color: "#5e4346" }}>
+                  You can directly edit project titles, add/remove tasks, and publish announcements visible on the Student Portal.
+                </p>
+              </div>
+              <button
+                type="button"
+                className={adminEditMode ? "primary-button compact-btn" : "secondary-button compact-btn"}
+                onClick={() => setAdminEditMode((v) => !v)}
+              >
+                {adminEditMode ? "Disable Edit Mode" : "Enable Edit Mode"}
+              </button>
+            </div>
+          </section>
         )}
 
         <section className="stat-grid">
-          <article className="stat-card"><span>COMMON PROJECT</span><strong>01</strong><small>Shared by all 4 batch members</small></article>
-          <article className="stat-card"><span>BATCH MEMBERS</span><strong>04</strong><small>One collaborative team</small></article>
-          <article className="stat-card"><span>WEEKLY REPORTS</span><strong>{weeks.filter((w) => w.submitted).length}</strong><small>Submitted by batch members</small></article>
-          <article className="stat-card"><span>AWAITING REVIEW</span><strong>{weeks.filter((w) => w.status === "Submitted").length}</strong><small>Pending guide feedback</small></article>
+          <article className="stat-card"><span>COMMON PROJECT</span><strong>—</strong><small>No project assigned yet</small></article>
+          <article className="stat-card"><span>BATCH MEMBERS</span><strong>00</strong><small>Batch not assigned</small></article>
+          <article className="stat-card"><span>WEEKLY REPORTS</span><strong>00</strong><small>No data available</small></article>
+          <article className="stat-card"><span>AWAITING REVIEW</span><strong>00</strong><small>No data available</small></article>
         </section>
 
         <section className="content-card project-card" id="project">
           <div className="card-heading">
             <div><span className="section-label">SHARED BATCH PROJECT</span><h2>Project Information</h2></div>
-            <span className="status-pill green">Active</span>
+            <span className="status-pill muted">Not Assigned</span>
           </div>
-          <div className="project-title-area">
-            <div>
-              <small>PROJECT TITLE</small>
-              {editing ? <input className="title-edit-input" value={draft} onChange={(e) => setDraft(e.target.value)} /> : <h3>{title}</h3>}
-            </div>
-            {editing ? (
-              <div className="inline-actions">
-                <button className="secondary-button" onClick={() => { setEditing(false); setDraft(title); }}>Cancel</button>
-                <button className="primary-button" onClick={saveTitle}>Save title</button>
-              </div>
-            ) : (
-              <button className="secondary-button" onClick={() => { setDraft(title); setEditing(true); }}>
-                <Pencil size={13} /> Edit title
-              </button>
-            )}
-          </div>
-          <div className="project-meta">
-            <div><small>PROJECT DOMAIN</small><strong>Artificial Intelligence & EdTech</strong></div>
-            <div><small>DEPARTMENT</small><strong>CSE - AI & ML (CSM)</strong></div>
-            <div><small>ACADEMIC YEAR</small><strong>2026–2027</strong></div>
-          </div>
-          <p className="helper-text">Any authorized batch member can propose an updated title. In the connected system, title changes are versioned and sent to the guide for approval.</p>
+          <p className="helper-text">No data available yet. Once your coordinator assigns a batch and project, details will appear here.</p>
         </section>
 
         <div className="two-column">
           <section className="content-card" id="members">
             <div className="card-heading">
-              <div><span className="section-label">COLLABORATION</span><h2>My Batch Members (Batch-SI-1)</h2></div>
-              <span className="count-chip">04 MEMBERS</span>
+              <div><span className="section-label">COLLABORATION</span><h2>My Batch Members</h2></div>
+              <span className="count-chip">NOT ASSIGNED</span>
             </div>
-            <div className="member-list">
-              {members.map(([name, id, role], i) => (
-                <div className="member-row" key={id}>
-                  <div className="avatar small">{name.split(" ").map((x) => x[0]).slice(0, 2).join("")}</div>
-                  <div className="member-details"><strong>{name}</strong><small>{id}</small></div>
-                  <span className="member-role">{i === 0 ? "Batch representative" : role}</span>
-                </div>
-              ))}
-            </div>
-            <p className="helper-text">This is a shared batch workspace. Individual weekly reports and individual progress scores are not used.</p>
+            <p className="helper-text">Batch not assigned yet. No member data available.</p>
           </section>
+
           <section className="content-card" id="guide">
             <div className="card-heading">
               <div><span className="section-label">FACULTY SUPERVISION</span><h2>Project Guide</h2></div>
-              <span className="status-pill green">Assigned</span>
+              <span className="status-pill muted">Not Assigned</span>
             </div>
-            <div className="guide-profile">
-              <div className="guide-avatar">MC</div>
-              <div><h3>Dr. M.V.B. Chandrasekhar</h3><p>Head of Department & Professor · CSM</p><small>Aditya Institute of Technology & Management, Tekkali</small></div>
-            </div>
-            <div className="guide-contact">
-              <span className="icon-inline"><Mail size={13} /> hod.csm@adityatekkali.edu.in</span>
-              <span className="icon-inline"><Clock size={13} /> Consultation: Wednesday, 2:00–4:00 PM</span>
-            </div>
-            <p className="helper-text">Guide assignment and contact details are managed by the department coordinator.</p>
+            <p className="helper-text">Faculty not assigned yet. Guide details will appear here once mapped by the coordinator.</p>
           </section>
         </div>
 
         <section className="content-card" id="weekly">
           <div className="card-heading">
-            <div><span className="section-label">BATCH-WIDE REPORTING</span><h2>Weekly Progress & Guide Feedback</h2><p>One report per batch per week. Any one batch member may submit it.</p></div>
-            <span className="count-chip">{weeks.filter((w) => w.submitted).length} / {weeks.length} SUBMITTED</span>
+            <div><span className="section-label">BATCH-WIDE REPORTING</span><h2>Weekly Progress & Guide Feedback</h2></div>
+            <span className="count-chip">NO DATA</span>
           </div>
-          <div className="table-wrap">
-            <table className="progress-table">
-              <thead><tr><th>WEEK</th><th>SUBMISSION</th><th>GUIDE REVIEW</th><th>SUBMITTED BY</th><th>DATE</th><th>FEEDBACK</th></tr></thead>
-              <tbody>
-                {weeks.map((w) => (
-                  <tr key={w.week}>
-                    <td><strong>Week {w.week}</strong></td>
-                    <td><span className={`status-pill ${w.submitted ? "blue" : "muted"}`}>{w.submitted ? "Submitted" : "Not Submitted"}</span></td>
-                    <td>
-                      <span className={`status-pill ${w.status === "Verified" || w.status === "Reviewed" ? "green" : w.status === "Submitted" ? "amber" : "muted"}`}>
-                        {(w.status === "Verified" || w.status === "Reviewed") && <CheckCircle2 size={11} style={{ marginRight: "4px" }} />}
-                        {w.status}
-                      </span>
-                    </td>
-                    <td>{w.submitted ? w.submittedBy : "—"}</td>
-                    <td>{w.date || "—"}</td>
-                    <td className="feedback-cell">{w.feedback || "Awaiting submission"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <section className="content-card submission-card">
-          <div className="card-heading">
-            <div><span className="section-label">WEEKLY SUBMISSION</span><h2>Submit Batch Progress</h2><p>Submit one consolidated update on behalf of the entire batch.</p></div>
-          </div>
-          <form className="progress-form" onSubmit={submitProgress}>
-            <div className="form-row">
-              <label>WEEK TO SUBMIT
-                <select value={activeWeek} onChange={(e) => setActiveWeek(Number(e.target.value))}>
-                  {weeks.filter((w) => !w.submitted).map((w) => <option key={w.week} value={w.week}>Week {w.week}</option>)}
-                </select>
-              </label>
-              <label>SUBMITTED BY
-                <select value={submitter} onChange={(e) => setSubmitter(e.target.value)}>
-                  {members.map(([name, id]) => <option key={id}>{name} ({id})</option>)}
-                </select>
-              </label>
-            </div>
-            <label>WORK COMPLETED THIS WEEK<textarea rows="4" value={work} onChange={(e) => setWork(e.target.value)} placeholder="Summarize the work completed by the batch this week..." /></label>
-            <label>CHALLENGES FACED<textarea rows="3" value={challenges} onChange={(e) => setChallenges(e.target.value)} placeholder="Mention technical or coordination challenges, if any..." /></label>
-            <label>NEXT WEEK'S PLAN<textarea rows="3" value={nextPlan} onChange={(e) => setNextPlan(e.target.value)} placeholder="Describe the planned activities for next week..." /></label>
-            <div className="submission-footer">
-              <span className="icon-inline"><Info size={13} /> Once submitted, this week's report is shared with all batch members and sent to the guide for review.</span>
-              <button className="primary-button" type="submit" disabled={weeks.every((w) => w.submitted)}>
-                Submit weekly progress <ArrowRight size={14} />
-              </button>
-            </div>
-          </form>
+          <p className="helper-text">No weekly progress reports submitted yet.</p>
         </section>
 
         <div className="two-column">
           <section className="content-card" id="tasks">
-            <div className="card-heading"><div><span className="section-label">PROJECT PLANNING</span><h2>Tasks & Deadlines</h2></div></div>
-            <div className="task-row"><span className="task-dot amber-dot" /><div><strong>Complete requirement analysis</strong><small>Due: 18 December 2026</small></div><span className="status-pill amber">In Progress</span></div>
-            <div className="task-row"><span className="task-dot green-dot" /><div><strong>Prepare project architecture</strong><small>Due: 24 December 2026</small></div><span className="status-pill green">On Track</span></div>
-            <div className="task-row"><span className="task-dot gray-dot" /><div><strong>Submit design documentation</strong><small>Due: 30 December 2026</small></div><span className="status-pill muted">Upcoming</span></div>
+            <div className="card-heading">
+              <div><span className="section-label">PROJECT PLANNING</span><h2>Tasks & Deadlines</h2></div>
+            </div>
+            <p className="helper-text">No data available yet.</p>
           </section>
+
           <section className="content-card" id="notifications">
-            <div className="card-heading"><div><span className="section-label">LATEST UPDATES</span><h2>Notifications</h2></div></div>
-            <div className="notification-row"><span className="notification-icon"><CheckCircle2 size={14} /></span><div><strong>Week 2 feedback received</strong><small>Your guide has reviewed the batch submission.</small></div></div>
-            <div className="notification-row"><span className="notification-icon"><Clock size={14} /></span><div><strong>Weekly progress reminder</strong><small>Submit the next batch update before the deadline.</small></div></div>
+            <div className="card-heading">
+              <div><span className="section-label">LATEST UPDATES</span><h2>Notifications</h2></div>
+            </div>
+            <p className="helper-text">No notifications yet.</p>
           </section>
         </div>
 
+        
+        {studentNotice && (
+          <div className="dashboard-notice" style={{ marginBottom: "16px" }}>
+            <span>{studentNotice}</span>
+            <button type="button" onClick={() => setStudentNotice("")}>�</button>
+          </div>
+        )}
+
+        <section className="content-card" id="student-project-title-edit" style={{ marginBottom: "18px" }}>
+          <div className="card-heading">
+            <div>
+              <span className="section-label">PROJECT PROPOSAL & TITLE</span>
+              <h2>Project Title Submission</h2>
+            </div>
+            {!titleEditing && (
+              <button
+                type="button"
+                className="secondary-button compact-btn"
+                onClick={() => {
+                  setTitleDraft(projectTitle);
+                  setTitleEditing(true);
+                }}
+              >
+                {projectTitle ? "Edit Title" : "+ Submit Project Title"}
+              </button>
+            )}
+          </div>
+          {titleEditing ? (
+            <form className="progress-form" onSubmit={handleSaveProjectTitle}>
+              <label>
+                PROPOSED PROJECT TITLE
+                <input
+                  value={titleDraft}
+                  onChange={(e) => setTitleDraft(e.target.value)}
+                  placeholder="Enter your batch's proposed project title..."
+                  required
+                />
+              </label>
+              <label>
+                DOMAIN (OPTIONAL)
+                <input
+                  value={projectDomain}
+                  onChange={(e) => setProjectDomain(e.target.value)}
+                  placeholder="e.g., Artificial Intelligence, Computer Vision, NLP..."
+                />
+              </label>
+              <div style={{ display: "flex", gap: "10px" }}>
+                <button type="submit" className="primary-button">Save Title</button>
+                <button type="button" className="secondary-button" onClick={() => setTitleEditing(false)}>Cancel</button>
+              </div>
+            </form>
+          ) : (
+            <div style={{ padding: "12px", background: "#faf7f7", borderRadius: "8px", border: "1px solid #ede2e3" }}>
+              <small style={{ fontWeight: 700, color: "#7a5b5e" }}>CURRENT PROJECT TITLE</small>
+              <p style={{ margin: "6px 0 0", fontSize: "14px", fontWeight: 600, color: projectTitle ? "#2b181a" : "#7a5b5e" }}>
+                {projectTitle || "No data available yet. Click '+ Submit Project Title' above to add your project title."}
+              </p>
+              {projectDomain && <small style={{ display: "block", marginTop: "6px", color: "#5e4346" }}>Domain: {projectDomain}</small>}
+            </div>
+          )}
+        </section>
+
+        <section className="content-card submission-card" id="student-submit-section" style={{ marginBottom: "18px" }}>
+          <div className="card-heading">
+            <div>
+              <span className="section-label">WEEKLY SUBMISSION</span>
+              <h2>Submit Batch Progress</h2>
+              <p>Submit one consolidated update on behalf of the entire batch.</p>
+            </div>
+          </div>
+
+          <form className="progress-form" onSubmit={handleSubmitWeeklyProgress}>
+            <div className="form-row">
+              <label>
+                WEEK NUMBER
+                <select value={weekNum} onChange={(e) => setWeekNum(Number(e.target.value))}>
+                  {[1,2,3,4,5,6,7,8,9,10,11,12].map((w) => (
+                    <option key={w} value={w}>Week {w}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                SUBMITTED BY
+                <input value={currentUser.name || currentUser.username || "Student"} disabled />
+              </label>
+            </div>
+            <label>
+              WORK COMPLETED THIS WEEK
+              <textarea
+                rows="3"
+                value={workDone}
+                onChange={(e) => setWorkDone(e.target.value)}
+                placeholder="Summarize the work completed by the batch this week..."
+                required
+              />
+            </label>
+            <label>
+              CHALLENGES FACED
+              <textarea
+                rows="2"
+                value={challenges}
+                onChange={(e) => setChallenges(e.target.value)}
+                placeholder="Mention technical or coordination challenges, if any..."
+              />
+            </label>
+            <label>
+              NEXT WEEK'S PLAN
+              <textarea
+                rows="2"
+                value={nextPlan}
+                onChange={(e) => setNextPlan(e.target.value)}
+                placeholder="Describe the planned activities for next week..."
+                required
+              />
+            </label>
+            <div className="submission-footer">
+              <span>Once submitted, this week's report is shared with your batch and sent to the guide for review.</span>
+              <button className="primary-button" type="submit">Submit weekly progress ?</button>
+            </div>
+          </form>
+
+          {submittedReports.length > 0 && (
+            <div style={{ marginTop: "18px" }}>
+              <span className="section-label">SUBMITTED REPORTS ({submittedReports.length})</span>
+              <div className="table-wrap" style={{ marginTop: "8px" }}>
+                <table className="progress-table">
+                  <thead>
+                    <tr>
+                      <th>WEEK</th>
+                      <th>SUBMITTED BY</th>
+                      <th>DATE</th>
+                      <th>STATUS</th>
+                      <th>WORK SUMMARY</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {submittedReports.map((r) => (
+                      <tr key={r.week}>
+                        <td><strong>Week {r.week}</strong></td>
+                        <td>{r.submittedBy}</td>
+                        <td>{r.date}</td>
+                        <td><span className="status-pill amber">{r.status}</span></td>
+                        <td>{r.work}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </section>
+
         <section className="content-card modules-area" id="modules">
-          <div className="card-heading"><div><span className="section-label">STUDENT FUNCTIONALITIES</span><h2>Six Core Modules</h2><p>Tools available to support the batch project lifecycle.</p></div></div>
+          <div className="card-heading">
+            <div><span className="section-label">STUDENT FUNCTIONALITIES</span><h2>Six Core Modules</h2></div>
+          </div>
           <div className="student-module-grid">
-            {modules.map(([icon, name, desc, slug]) => (<article className="student-module" key={name} style={{ cursor: "pointer" }} onClick={() => { sessionStorage.setItem("apms_role_label", "Student"); sessionStorage.setItem("apms_dashboard_path", "/student"); navigate("/modules/" + slug); }}><span style={{ fontWeight: 800, fontSize: "13px", color: "#a32026" }}>{icon}</span><h3>{name}</h3><p>{desc}</p><button type="button" onClick={(e) => { e.stopPropagation(); sessionStorage.setItem("apms_role_label", "Student"); sessionStorage.setItem("apms_dashboard_path", "/student"); navigate("/modules/" + slug); }}>Open module ?</button></article>))}
+            {modules.map(([icon, name, desc, slug]) => (
+              <article className="student-module" key={name}>
+                <span>{icon}</span>
+                <h3>{name}</h3>
+                <p>{desc}</p>
+                <button onClick={() => navigate(`/modules/${slug}`)}>Open module →</button>
+              </article>
+            ))}
           </div>
         </section>
-        <footer className="student-footer">© 2026 APMS-AI · Department of CSM, Aditya Institute of Technology & Management, Tekkali</footer>
+
+        <footer className="student-footer"> 2026 APMS-AI Portal · AITAM Tekkali</footer>
       </main>
     </div>
   );

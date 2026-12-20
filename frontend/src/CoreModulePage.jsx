@@ -1,23 +1,15 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   ArrowLeft, Bell, Users, BookOpen, ClipboardList,
   ShieldAlert, FilePenLine, Sparkles, FileText
 } from "lucide-react";
 
-const pastProjects = [
-  { year: "2025-26", batch: "Batch-SI-04", title: "Federated Learning for Privacy-Preserving Diabetic Retinopathy Screening", domain: "Healthcare AI", guide: "Dr. M.V.B. Chandrasekhar", outcome: "IEEE Access Published · 94.2% Acc" },
-  { year: "2025-26", batch: "Batch-SII-02", title: "Edge-AI Smart Traffic Violation & Helmet Detection Using YOLOv9", domain: "Computer Vision", guide: "Dr. B. Kiran Kumar", outcome: "Patent Filed · Deployed at Campus Gate" },
-  { year: "2024-25", batch: "Batch-SI-09", title: "Telugu-English Legal Contract Summarizer Using Fine-Tuned mT5", domain: "NLP & LegalTech", guide: "Dr. K. Sangeeta", outcome: "Springer LNNS · Best Project Award" },
-  { year: "2024-25", batch: "Batch-SII-07", title: "Microgrid Solar Load Forecasting Using Hybrid BiLSTM-Attention", domain: "Smart Energy", guide: "Sri A. Dasaradha", outcome: "Scopus Indexed · 3.1% MAPE" },
-  { year: "2023-24", batch: "Batch-SI-02", title: "Explainable Credit Risk Scoring for Rural Microfinance Using SHAP", domain: "FinTech & XAI", guide: "Dr. Omkar Pattnaik", outcome: "IEEE Conference · GitHub Open Source" }
-];
-
 const rmMilestones = [
-  { stage: "RM-01", title: "Problem Identification & Gap Analysis", weight: "10 Marks", deadline: "15 Dec 2026", deliverable: "Minimum 15 IEEE/Scopus base papers (2022–2026) with comparative matrix", status: "Completed" },
-  { stage: "RM-02", title: "Objectives, Scope & Feasibility Study", weight: "10 Marks", deadline: "28 Dec 2026", deliverable: "SRS Document, Dataset Specification & Hardware/Cloud Architecture", status: "In Progress" },
-  { stage: "RM-03", title: "Methodology & Mathematical Formulation", weight: "15 Marks", deadline: "18 Jan 2027", deliverable: "Algorithm workflow, loss functions, baseline comparison metrics", status: "Upcoming" },
-  { stage: "RM-04", title: "Zero-Review & Synopsis Defense", weight: "15 Marks", deadline: "05 Feb 2027", deliverable: "12-slide technical deck + AI novelty clearance (<12% similarity)", status: "Upcoming" }
+  { stage: "RM-01", title: "Problem Identification & Gap Analysis", weight: "10 Marks", deliverable: "Minimum 15 IEEE/Scopus base papers with comparative matrix", status: "Standard" },
+  { stage: "RM-02", title: "Objectives, Scope & Feasibility Study", weight: "10 Marks", deliverable: "SRS Document, Dataset Specification & Hardware/Cloud Architecture", status: "Standard" },
+  { stage: "RM-03", title: "Methodology & Mathematical Formulation", weight: "15 Marks", deliverable: "Algorithm workflow, loss functions, baseline comparison metrics", status: "Standard" },
+  { stage: "RM-04", title: "Zero-Review & Synopsis Defense", weight: "15 Marks", deliverable: "12-slide technical deck + AI novelty clearance (<12% similarity)", status: "Standard" }
 ];
 
 export default function CoreModulePage() {
@@ -26,61 +18,39 @@ export default function CoreModulePage() {
   const roleLabel = sessionStorage.getItem("apms_role_label") || "Workspace";
   const dashboardPath = sessionStorage.getItem("apms_dashboard_path") || "/";
 
-  const [repoSearch, setRepoSearch] = useState("");
-  const [domainFilter, setDomainFilter] = useState("All");
   const [proposedTitle, setProposedTitle] = useState("");
   const [similarityResult, setSimilarityResult] = useState(null);
   const [grievanceText, setGrievanceText] = useState("");
   const [grievanceCategory, setGrievanceCategory] = useState("Lab / GPU Resource Request");
-  const [grievances, setGrievances] = useState([
-    { id: "GRV-2026-14", category: "Dataset / IRB Clearance", desc: "Requesting institutional bonafide letter for regional hospital imaging dataset access.", status: "Resolved by HOD", date: "04 Dec 2026" },
-    { id: "GRV-2026-19", category: "High-Performance GPU Slot", desc: "Need A100 / RTX workstation allocation for Vision Transformer training.", status: "In Review (Coordinator)", date: "09 Dec 2026" }
-  ]);
+  const [grievances, setGrievances] = useState([]);
   const [paperAbstract, setPaperAbstract] = useState("");
   const [paperFeedback, setPaperFeedback] = useState("");
 
   const checkTitleNovelty = (e) => {
     e.preventDefault();
     if (!proposedTitle.trim()) return;
-    const lower = proposedTitle.toLowerCase();
-    const matched = pastProjects.find((p) =>
-      p.title.toLowerCase().split(" ").some((w) => w.length > 5 && lower.includes(w))
-    );
-    if (matched) {
-      setSimilarityResult({
-        score: "38% Overlap Detected",
-        isHigh: true,
-        matchTitle: `${matched.title} (${matched.year})`,
-        suggestions: [
-          `Multimodal ${proposedTitle.trim()} with Explainable SHAP Verification`,
-          `Edge-Optimized ${proposedTitle.trim()} for Low-Resource Campus Deployment`,
-          `Federated ${proposedTitle.trim()} with Real-Time Drift Detection`
-        ]
-      });
-    } else {
-      setSimilarityResult({
-        score: "9% Similarity (Highly Novel)",
-        isHigh: false,
-        matchTitle: "No direct duplicate found in 2022–2026 AITAM repository",
-        suggestions: [
-          `${proposedTitle.trim()}: Architecture, Empirical Evaluation & Deployment`,
-          `An AI-Driven Framework for ${proposedTitle.trim()}`,
-          `Scalable ${proposedTitle.trim()} Using Hybrid Deep Learning`
-        ]
-      });
-    }
+    setSimilarityResult({
+      score: "No Repository Data Yet",
+      matchTitle: "Previous project archive is currently empty. Add past projects to enable similarity matching.",
+      suggestions: [
+        `${proposedTitle.trim()}: Architecture, Empirical Evaluation & Deployment`,
+        `An AI-Driven Framework for ${proposedTitle.trim()}`,
+        `Scalable ${proposedTitle.trim()} Using Hybrid Deep Learning`
+      ]
+    });
   };
 
   const submitGrievance = (e) => {
     e.preventDefault();
     if (!grievanceText.trim()) return;
+    const today = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
     setGrievances((prev) => [
       {
-        id: `GRV-2026-${20 + prev.length}`,
+        id: `GRV-${2026}-${prev.length + 1}`,
         category: grievanceCategory,
         desc: grievanceText.trim(),
-        status: "Submitted to Coordinator",
-        date: "10 Dec 2026"
+        status: "Submitted",
+        date: today
       },
       ...prev
     ]);
@@ -100,23 +70,15 @@ export default function CoreModulePage() {
     );
   };
 
-  const filteredRepo = pastProjects.filter((p) => {
-    const matchesQuery =
-      p.title.toLowerCase().includes(repoSearch.toLowerCase()) ||
-      p.domain.toLowerCase().includes(repoSearch.toLowerCase()) ||
-      p.guide.toLowerCase().includes(repoSearch.toLowerCase());
-    const matchesDomain = domainFilter === "All" || p.domain.includes(domainFilter);
-    return matchesQuery && matchesDomain;
-  });
-
   const moduleMeta = {
     "notifications": { num: "01", title: "Notifications & Institutional Alerts", subtitle: "Real-time deadlines, review schedules, guide remarks and circular broadcasts", Icon: Bell },
     "batch-activities": { num: "02", title: "Batch Activities & Collaboration Hub", subtitle: "Shared batch milestones, guide consultation logs, and sprint deliverables", Icon: Users },
-    "project-repo-recommendation": { num: "03", title: "Previous Project Repository & Title Recommendation", subtitle: "Curated AITAM project archive (2022–2026) integrated with AI novelty & title recommender", Icon: BookOpen },
+    "project-repo-recommendation": { num: "03", title: "Previous Project Repository & Title Recommendation", subtitle: "Institutional project archive paired with AI novelty & title recommender", Icon: BookOpen },
     "rm-activities": { num: "04", title: "Research Methodology (RM) Activities", subtitle: "Structured RM evaluation rubrics, literature survey benchmarks, and zero-review criteria", Icon: ClipboardList },
     "grievance-system": { num: "05", title: "Academic Project Grievance System", subtitle: "Transparent escalation & resolution tracking for lab resources, guide mapping & reviews", Icon: ShieldAlert },
     "technical-paper-writing": { num: "06", title: "Technical Paper Writing & Publication Studio", subtitle: "IEEE / Springer manuscript templates, plagiarism thresholds, and AI abstract evaluator", Icon: FilePenLine }
   };
+
   const current = moduleMeta[moduleId] || moduleMeta["notifications"];
   const HeaderIcon = current.Icon;
 
@@ -164,65 +126,23 @@ export default function CoreModulePage() {
                 <span className="section-label">PRIORITY ANNOUNCEMENTS & DEADLINES</span>
                 <h2>Active Academic Project Circulars</h2>
               </div>
-              <span className="count-chip">04 ACTIVE ALERTS</span>
+              <span className="count-chip">NO DATA</span>
             </div>
-            {[
-              { tag: "URGENT DEADLINE", title: "Week 3 Consolidated Batch Progress Report Due", desc: "All CSM-I & CSM-II batches must upload their Week 3 progress log before Friday, 5:00 PM. Delayed submissions will automatically flag in HOD & Coordinator dashboards.", time: "2 hours ago", pill: "amber" },
-              { tag: "ZERO-REVIEW SCHEDULE", title: "Zero-Review & Synopsis Defense Panel Announced", desc: "Zero-Review evaluations (20 Marks) will be conducted from 05 Feb 2027 in Seminar Hall-II. Ensure AI similarity score is below 12% prior to presentation.", time: "Yesterday", pill: "blue" },
-              { tag: "R&D CELL NOTICE", title: "IEEE / Springer Conference Publication Fee Reimbursement", desc: "Batches whose manuscripts pass R&D Dean screening and achieve acceptance in Scopus/IEEE conferences are eligible for 100% registration reimbursement from AITAM R&D Cell.", time: "2 days ago", pill: "green" },
-              { tag: "GUIDE FEEDBACK", title: "Week 2 Verification Completed by Project Guides", desc: "Batch-SI-1 & Batch-SII-1 reports verified. Guides have published improvement notes for system architecture diagrams.", time: "4 days ago", pill: "green" }
-            ].map((n) => (
-              <div className="notification-row" key={n.title} style={{ alignItems: "flex-start", padding: "16px 0" }}>
-                <span className="notification-icon"><Bell size={14} /></span>
-                <div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
-                    <span className={`status-pill ${n.pill}`}>{n.tag}</span>
-                    <small style={{ margin: 0 }}>{n.time}</small>
-                  </div>
-                  <strong style={{ fontSize: "12px" }}>{n.title}</strong>
-                  <small style={{ fontSize: "11px", lineHeight: "1.6", color: "#4a3537" }}>{n.desc}</small>
-                </div>
-              </div>
-            ))}
+            <p className="helper-text">No notifications or circulars published yet.</p>
           </section>
         )}
 
         {moduleId === "batch-activities" && (
-          <>
-            <section className="stat-grid">
-              <article className="stat-card"><span>BATCH GOVERNANCE</span><strong>100%</strong><small>Shared single-workspace policy</small></article>
-              <article className="stat-card"><span>WEEKLY CADENCE</span><strong>12 Weeks</strong><small>Structured sprint tracking</small></article>
-              <article className="stat-card"><span>CONSULTATION LOGS</span><strong>Weekly</strong><small>Mandatory guide sign-off</small></article>
-              <article className="stat-card"><span>EVALUATION PHASES</span><strong>04</strong><small>Zero, Review-I, Review-II, Final Viva</small></article>
-            </section>
-            <section className="content-card">
-              <div className="card-heading">
-                <div>
-                  <span className="section-label">COLLABORATIVE EXECUTION MATRIX</span>
-                  <h2>Batch Sprint & Milestone Calendar (AY 2026–2027)</h2>
-                </div>
+          <section className="content-card">
+            <div className="card-heading">
+              <div>
+                <span className="section-label">COLLABORATIVE EXECUTION MATRIX</span>
+                <h2>Batch Activities & Sprint Calendar</h2>
               </div>
-              <div className="table-wrap">
-                <table className="progress-table">
-                  <thead>
-                    <tr>
-                      <th>PHASE / SPRINT</th>
-                      <th>TIMELINE</th>
-                      <th>REQUIRED BATCH DELIVERABLE</th>
-                      <th>FACULTY VERIFICATION</th>
-                      <th>WEIGHTAGE</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr><td><strong>Phase 1: Synopsis & Title Lock</strong></td><td>Weeks 1 – 2</td><td>Problem statement, base papers, AI novelty report (&lt;12%)</td><td><span className="status-pill green">Guide + Coordinator</span></td><td>10 Marks</td></tr>
-                    <tr><td><strong>Phase 2: System Architecture & SRS</strong></td><td>Weeks 3 – 5</td><td>ER/DFD diagrams, dataset pipeline, tech stack prototype</td><td><span className="status-pill blue">Guide Review</span></td><td>15 Marks</td></tr>
-                    <tr><td><strong>Phase 3: Core Model & Implementation</strong></td><td>Weeks 6 – 9</td><td>Working modules, baseline vs proposed model metrics</td><td><span className="status-pill amber">Review-I Panel</span></td><td>25 Marks</td></tr>
-                    <tr><td><strong>Phase 4: Testing, Paper & Final Thesis</strong></td><td>Weeks 10 – 12</td><td>IEEE manuscript draft, plagiarism certificate, final viva</td><td><span className="status-pill green">External + Exam Cell</span></td><td>50 Marks</td></tr>
-                  </tbody>
-                </table>
-              </div>
-            </section>
-          </>
+              <span className="count-chip">NO DATA</span>
+            </div>
+            <p className="helper-text">No batch activity data available yet. Schedules and milestone logs will appear here once batches are assigned.</p>
+          </section>
         )}
 
         {moduleId === "project-repo-recommendation" && (
@@ -232,9 +152,9 @@ export default function CoreModulePage() {
                 <div>
                   <span className="section-label">AI NOVELTY & DUPLICATE CHECKER</span>
                   <h2>AI Project Title Recommendation & Similarity Engine</h2>
-                  <p>Test your proposed project title against AITAM&apos;s past repository to detect overlap and generate refined academic titles.</p>
+                  <p>Test your proposed project idea to generate refined academic title suggestions.</p>
                 </div>
-                <span className="status-pill blue"><Sparkles size={12} style={{ marginRight: "4px" }} /> AI Engine Active</span>
+                <span className="status-pill blue"><Sparkles size={12} style={{ marginRight: "4px" }} /> Ready</span>
               </div>
               <form className="progress-form" onSubmit={checkTitleNovelty}>
                 <label>
@@ -242,11 +162,11 @@ export default function CoreModulePage() {
                   <input
                     value={proposedTitle}
                     onChange={(e) => setProposedTitle(e.target.value)}
-                    placeholder="e.g., Smart Traffic Violation Detection or Diabetic Retinopathy Screening..."
+                    placeholder="e.g., Smart Traffic Violation Detection..."
                   />
                 </label>
                 <button type="submit" className="primary-button" style={{ width: "fit-content" }}>
-                  Check Similarity & Generate AI Titles
+                  Generate Title Suggestions
                 </button>
               </form>
 
@@ -254,15 +174,13 @@ export default function CoreModulePage() {
                 <div className="submission-detail-box">
                   <div className="submission-detail-header">
                     <div>
-                      <span className="section-label">AI SIMILARITY AUDIT REPORT</span>
+                      <span className="section-label">SIMILARITY AUDIT</span>
                       <h3>{similarityResult.matchTitle}</h3>
                     </div>
-                    <span className={`status-pill ${similarityResult.isHigh ? "amber" : "green"}`}>
-                      {similarityResult.score}
-                    </span>
+                    <span className="status-pill muted">{similarityResult.score}</span>
                   </div>
                   <div className="ai-summary-block">
-                    <strong>Recommended High-Novelty Academic Titles:</strong>
+                    <strong>Suggested Academic Titles:</strong>
                     <ul style={{ marginTop: "8px", paddingLeft: "18px", color: "#2b181a", fontSize: "11px", lineHeight: "1.9" }}>
                       {similarityResult.suggestions.map((s) => (
                         <li key={s}><strong>{s}</strong></li>
@@ -277,52 +195,11 @@ export default function CoreModulePage() {
               <div className="card-heading">
                 <div>
                   <span className="section-label">CURATED INSTITUTIONAL ARCHIVE</span>
-                  <h2>Previous AITAM Project Repository (2023–2026)</h2>
-                  <p>Reference verified capstone projects, domains, guides, and publication outcomes.</p>
+                  <h2>Previous AITAM Project Repository</h2>
                 </div>
-                <div className="hod-filter-bar">
-                  <input
-                    className="hod-search-input"
-                    value={repoSearch}
-                    onChange={(e) => setRepoSearch(e.target.value)}
-                    placeholder="Search title, domain, guide..."
-                  />
-                  <select className="hod-filter-select" value={domainFilter} onChange={(e) => setDomainFilter(e.target.value)}>
-                    <option value="All">All Domains</option>
-                    <option value="Healthcare">Healthcare AI</option>
-                    <option value="Computer Vision">Computer Vision</option>
-                    <option value="NLP">NLP & LegalTech</option>
-                    <option value="Energy">Smart Energy</option>
-                    <option value="FinTech">FinTech & XAI</option>
-                  </select>
-                </div>
+                <span className="count-chip">NO DATA</span>
               </div>
-              <div className="table-wrap">
-                <table className="progress-table">
-                  <thead>
-                    <tr>
-                      <th>YEAR</th>
-                      <th>BATCH</th>
-                      <th>PROJECT TITLE</th>
-                      <th>DOMAIN</th>
-                      <th>PROJECT GUIDE</th>
-                      <th>OUTCOME / PUBLICATION</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredRepo.map((p) => (
-                      <tr key={p.title}>
-                        <td><strong>{p.year}</strong></td>
-                        <td>{p.batch}</td>
-                        <td><strong>{p.title}</strong></td>
-                        <td><span className="status-pill blue">{p.domain}</span></td>
-                        <td>{p.guide}</td>
-                        <td><span className="status-pill green">{p.outcome}</span></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <p className="helper-text">No previous project records uploaded yet.</p>
             </section>
           </>
         )}
@@ -332,8 +209,8 @@ export default function CoreModulePage() {
             <div className="card-heading">
               <div>
                 <span className="section-label">RESEARCH METHODOLOGY & RUBRICS</span>
-                <h2>RM Milestones & Evaluation Benchmarks</h2>
-                <p>Mandatory Research Methodology deliverables required prior to Review-I & Final Viva.</p>
+                <h2>RM Evaluation Rubric Standards</h2>
+                <p>Standard Research Methodology deliverables required prior to Review-I & Final Viva.</p>
               </div>
               <span className="count-chip">50 MARKS CIE RUBRIC</span>
             </div>
@@ -344,9 +221,8 @@ export default function CoreModulePage() {
                     <th>STAGE</th>
                     <th>RM ACTIVITY</th>
                     <th>WEIGHTAGE</th>
-                    <th>DEADLINE</th>
                     <th>MANDATORY DELIVERABLE</th>
-                    <th>STATUS</th>
+                    <th>TYPE</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -355,13 +231,8 @@ export default function CoreModulePage() {
                       <td><strong>{m.stage}</strong></td>
                       <td><strong>{m.title}</strong></td>
                       <td>{m.weight}</td>
-                      <td>{m.deadline}</td>
                       <td>{m.deliverable}</td>
-                      <td>
-                        <span className={`status-pill ${m.status === "Completed" ? "green" : m.status === "In Progress" ? "amber" : "muted"}`}>
-                          {m.status}
-                        </span>
-                      </td>
+                      <td><span className="status-pill muted">{m.status}</span></td>
                     </tr>
                   ))}
                 </tbody>
@@ -369,7 +240,7 @@ export default function CoreModulePage() {
             </div>
           </section>
         )}
-        {moduleId === "grievance-system" && (
+{moduleId === "grievance-system" && (
           <div className="two-column">
             <section className="content-card">
               <div className="card-heading">
@@ -394,7 +265,7 @@ export default function CoreModulePage() {
                     rows="4"
                     value={grievanceText}
                     onChange={(e) => setGrievanceText(e.target.value)}
-                    placeholder="Provide batch ID and specific details for Coordinator / HOD resolution..."
+                    placeholder="Provide details for Coordinator / HOD resolution..."
                   />
                 </label>
                 <button type="submit" className="primary-button">Submit Ticket</button>
@@ -408,16 +279,20 @@ export default function CoreModulePage() {
                   <h2>Active & Resolved Grievances</h2>
                 </div>
               </div>
-              {grievances.map((g) => (
-                <div className="task-row" key={g.id} style={{ alignItems: "flex-start" }}>
-                  <div>
-                    <strong>{g.id} · {g.category}</strong>
-                    <small style={{ color: "#4a3537", marginTop: "4px" }}>{g.desc}</small>
-                    <small>Logged: {g.date}</small>
+              {grievances.length === 0 ? (
+                <p className="helper-text">No grievances submitted yet.</p>
+              ) : (
+                grievances.map((g) => (
+                  <div className="task-row" key={g.id} style={{ alignItems: "flex-start" }}>
+                    <div>
+                      <strong>{g.id} · {g.category}</strong>
+                      <small style={{ color: "#4a3537", marginTop: "4px" }}>{g.desc}</small>
+                      <small>Logged: {g.date}</small>
+                    </div>
+                    <span className="status-pill amber">{g.status}</span>
                   </div>
-                  <span className={`status-pill ${g.status.includes("Resolved") ? "green" : "amber"}`}>{g.status}</span>
-                </div>
-              ))}
+                ))
+              )}
             </section>
           </div>
         )}

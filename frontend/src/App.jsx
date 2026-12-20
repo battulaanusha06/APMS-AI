@@ -1,13 +1,43 @@
-﻿import { useState } from "react";
-import {
-  BrowserRouter, Routes, Route, Navigate, useNavigate, useParams
+﻿import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  useNavigate,
 } from "react-router-dom";
 import {
-  Bell, Users, ClipboardList, BookOpen, ShieldAlert, FilePenLine,
-  GraduationCap, Lock, Sparkles, MapPin, Phone, Mail, ArrowRight, ArrowUp,
-  ArrowLeft, Eye, EyeOff
+  Bell,
+  Users,
+  ClipboardList,
+  BookOpen,
+  ShieldAlert,
+  FilePenLine,
+  GraduationCap,
+  Lock,
+  Sparkles,
+  MapPin,
+  Phone,
+  Mail,
+  ArrowRight,
+  ArrowUp,
 } from "lucide-react";
 import "./index.css";
+
+import ProtectedRoute from "./ProtectedRoute";
+import {
+  UnifiedLoginPage,
+  RegisterPage,
+  RegistrationConfirmationPage,
+  ForgotPasswordPage,
+  ResetInitiationPage,
+  ResetPasswordPage,
+} from "./AuthPages";
+import SuperAdminDashboard from "./SuperAdminDashboard";
+import {
+  HodCoordinatorPage,
+  PrincipalDirectorPage,
+  RdIqacPage,
+} from "./CombinedDashboards";
 import StudentDashboard from "./StudentDashboard";
 import GuideDashboard from "./GuideDashboard";
 import CoordinatorDashboard from "./CoordinatorDashboard";
@@ -20,26 +50,26 @@ import IqacDashboard from "./IqacDashboard";
 import CoreModulePage from "./CoreModulePage";
 
 const roles = [
-  "Student", "Guide", "Coordinator", "HOD", "Principal",
-  "Director", "R&D Dean", "Exam Cell", "IQAC"
+  "Student",
+  "Guide",
+  "Coordinator",
+  "HOD",
+  "Principal",
+  "Director",
+  "R&D Dean",
+  "Exam Cell",
+  "IQAC",
 ];
-
 const roleSlugs = {
-  Student: "student", Guide: "guide", Coordinator: "coordinator",
-  HOD: "hod", Principal: "principal", Director: "director",
-  "R&D Dean": "rd-dean", "Exam Cell": "exam-cell", IQAC: "iqac"
-};
-
-const credentials = {
-  student: { id: "STU2026001", password: "Stu@2026", label: "Student" },
-  guide: { id: "GUI2026001", password: "Guide@2026", label: "Guide" },
-  coordinator: { id: "COO2026001", password: "Coord@2026", label: "Coordinator" },
-  hod: { id: "HOD2026001", password: "Hod@2026", label: "HOD" },
-  principal: { id: "PRI2026001", password: "Prin@2026", label: "Principal" },
-  director: { id: "DIR2026001", password: "Dir@2026", label: "Director" },
-  "rd-dean": { id: "RND2026001", password: "Dean@2026", label: "R&D Dean" },
-  "exam-cell": { id: "EXM2026001", password: "Exam@2026", label: "Exam Cell" },
-  iqac: { id: "IQA2026001", password: "Iqac@2026", label: "IQAC" }
+  Student: "student",
+  Guide: "guide",
+  Coordinator: "coordinator",
+  HOD: "hod",
+  Principal: "principal",
+  Director: "director",
+  "R&D Dean": "rd-dean",
+  "Exam Cell": "exam-cell",
+  IQAC: "iqac",
 };
 
 export const coreModulesList = [
@@ -47,38 +77,38 @@ export const coreModulesList = [
     slug: "notifications",
     Icon: Bell,
     title: "Notifications",
-    desc: "Announcements, weekly submission deadlines, guide feedback and review alerts."
+    desc: "Announcements, weekly submission deadlines, guide feedback and review alerts.",
   },
   {
     slug: "batch-activities",
     Icon: Users,
     title: "Batch Activities",
-    desc: "Shared batch workspace where team members collaborate on one project and one weekly timeline."
+    desc: "Shared batch workspace where team members collaborate on one project and one weekly timeline.",
   },
   {
     slug: "project-repo-recommendation",
     Icon: BookOpen,
     title: "Previous Project Repository & Title Recommendation",
-    desc: "Curated archive of past AITAM projects paired with AI-assisted topic suggestions and duplicate proposal similarity checks."
+    desc: "Curated archive of past AITAM projects paired with AI-assisted topic suggestions and duplicate proposal similarity checks.",
   },
   {
     slug: "rm-activities",
     Icon: ClipboardList,
     title: "RM Activities",
-    desc: "Structured Research Methodology milestones, literature survey tasks and evaluation rubrics."
+    desc: "Structured Research Methodology milestones, literature survey tasks and evaluation rubrics.",
   },
   {
     slug: "grievance-system",
     Icon: ShieldAlert,
     title: "Grievance System",
-    desc: "Transparent channel for students and guides to raise and track project-related concerns."
+    desc: "Transparent channel for students and guides to raise and track project-related concerns.",
   },
   {
     slug: "technical-paper-writing",
     Icon: FilePenLine,
     title: "Technical Paper Writing",
-    desc: "Guided manuscript preparation, formatting checks and publication readiness support."
-  }
+    desc: "Guided manuscript preparation, formatting checks and publication readiness support.",
+  },
 ];
 
 function LandingPage() {
@@ -93,9 +123,9 @@ function LandingPage() {
 
       <header className="navbar" id="home">
         <a className="brand" href="#home">
-          <div className="brand-logo">A</div>
+          <div className="brand-logo" style={{ borderRadius: "10px" }}>A</div>
           <div className="brand-text">
-            <h1>APMS-AI</h1>
+            <h1>APMS-AI Portal</h1>
             <p>ACADEMIC PROJECT MANAGEMENT SYSTEM</p>
           </div>
         </a>
@@ -105,15 +135,27 @@ function LandingPage() {
           <a href="#workflow">Workflow</a>
           <a href="#contact">Contact</a>
         </nav>
-        <button className="nav-login" onClick={() => navigate("/login")} style={{ border: 0 }}>
-          Login <ArrowRight size={14} />
-        </button>
+        <div className="nav-auth-group">
+          <button
+            className="nav-register"
+            onClick={() => navigate("/register")}
+          >
+            Register
+          </button>
+          <button
+            className="nav-login"
+            onClick={() => navigate("/login")}
+            style={{ border: 0, borderRadius: "10px" }}
+          >
+            Login <ArrowRight size={14} />
+          </button>
+        </div>
       </header>
 
       <section
         className="hero campus-hero"
         style={{
-          backgroundImage: `linear-gradient(110deg, rgba(24, 16, 18, 0.80) 0%, rgba(122, 24, 29, 0.68) 55%, rgba(24, 16, 18, 0.82) 100%), url('/college-bg.png'), url('/college-bg.jpg')`
+          backgroundImage: `linear-gradient(110deg, rgba(24, 16, 18, 0.80) 0%, rgba(122, 24, 29, 0.68) 55%, rgba(24, 16, 18, 0.82) 100%), url('/college-bg.png'), url('/college-bg.jpg')`,
         }}
       >
         <div className="hero-content">
@@ -183,7 +225,6 @@ function LandingPage() {
           </article>
         </div>
       </section>
-
       <main className="main-layout" id="modules">
         <section className="modules-section">
           <div className="modules-heading">
@@ -267,7 +308,7 @@ function LandingPage() {
             ["02", "Organize", "Form batches and allocate project guides."],
             ["03", "Execute", "Work on the common project and submit weekly progress."],
             ["04", "Review", "Receive guide feedback and track milestones."],
-            ["05", "Complete", "Improve and submit final technical documents."]
+            ["05", "Complete", "Improve and submit final technical documents."],
           ].map(([n, t, d]) => (
             <article className="workflow-card" key={n}>
               <span>{n}</span>
@@ -295,7 +336,6 @@ function LandingPage() {
           <div><Sparkles size={13} /> Final report quality checks</div>
         </div>
       </section>
-
       <section className="contact-section" id="contact">
         <div className="contact-centered">
           <div className="section-heading">
@@ -320,6 +360,7 @@ function LandingPage() {
           </div>
         </div>
       </section>
+
       <footer className="footer">
         <div className="footer-main">
           <div>
@@ -332,128 +373,9 @@ function LandingPage() {
           </a>
         </div>
         <div className="footer-bottom">
-          © 2026 Aditya Institute of Technology and Management (AITAM), Tekkali. All rights reserved.
+           2026 Aditya Institute of Technology and Management (AITAM), Tekkali. All rights reserved.
         </div>
       </footer>
-    </div>
-  );
-}
-
-function UnifiedLoginPage() {
-  const { role } = useParams();
-  const navigate = useNavigate();
-  const preselected = role && credentials[role] ? credentials[role] : null;
-
-  const [userId, setUserId] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [message, setMessage] = useState("");
-
-  const submit = (event) => {
-    event.preventDefault();
-    const cleanId = userId.trim();
-
-    // Match against all institutional roles automatically
-    const matchedEntry = Object.entries(credentials).find(
-      ([, cred]) => cred.id === cleanId && cred.password === password
-    );
-
-    if (!matchedEntry) {
-      setMessage("Invalid User ID or Password. Please check your institutional credentials.");
-      return;
-    }
-
-    const [matchedSlug, credInfo] = matchedEntry;
-    const targetDashboard = `/${matchedSlug}`;
-    sessionStorage.setItem("apms_role_label", credInfo.label);
-    sessionStorage.setItem("apms_dashboard_path", targetDashboard);
-    navigate(targetDashboard);
-  };
-
-  return (
-    <div className="role-page">
-      <header className="role-page-header">
-        <button onClick={() => navigate("/")} className="back-home-btn">
-          <ArrowLeft size={14} /> Back to Home
-        </button>
-        <div className="brand-logo">A</div>
-        <span>APMS-AI | INSTITUTIONAL PORTAL</span>
-      </header>
-      <div className="role-page-content">
-        <div className="role-page-info">
-          <span className="section-label">ADITYA INSTITUTE OF TECHNOLOGY & MANAGEMENT</span>
-          <h1>
-            Your Academic<br />
-            <span>Workspace Awaits.</span>
-          </h1>
-          <p>
-            Sign in with your institutional User ID and Password to access your dedicated workspace and all six core project modules.
-          </p>
-          <div className="role-page-tagline">CONNECT · COLLABORATE · COMPLETE</div>
-        </div>
-        <div className="login-card standalone-login">
-          <div className="login-card-top">
-            <div className="login-logo">A</div>
-            <span>{preselected ? `${preselected.label.toUpperCase()} LOGIN` : "INSTITUTIONAL LOGIN"}</span>
-          </div>
-          <h2>{preselected ? `Welcome, ${preselected.label}` : "Welcome to APMS-AI"}</h2>
-          <p className="login-description">Enter your User ID and Password to sign in.</p>
-          <form onSubmit={submit}>
-            <label htmlFor="userId">USER ID</label>
-            <input
-              id="userId"
-              value={userId}
-              onChange={(e) => setUserId(e.target.value)}
-              placeholder="Enter your User ID (e.g., STU2026001)"
-            />
-            <label htmlFor="password">PASSWORD</label>
-            <div className="password-input">
-              <input
-                id="password"
-                type={showPassword ? "text" : "password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
-              />
-              <button type="button" onClick={() => setShowPassword((v) => !v)}>
-                {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
-              </button>
-            </div>
-            {message && (
-              <div className="login-message" role="status">
-                {message}
-              </div>
-            )}
-            <button className="sign-in-button" type="submit">
-              SIGN IN <ArrowRight size={14} />
-            </button>
-          </form>
-          <div className="login-note">
-            <Lock size={12} /> Demo authentication · Auto-routes by User ID
-          </div>
-          <div className="demo-credentials">
-            <strong>Demo Credentials (Any Role)</strong>
-            {preselected ? (
-              <>
-                <span>User ID: {preselected.id}</span>
-                <span>Password: {preselected.password}</span>
-              </>
-            ) : (
-              <>
-                <span>Student: STU2026001 / Stu@2026</span>
-                <span>Guide: GUI2026001 / Guide@2026</span>
-                <span>Coordinator: COO2026001 / Coord@2026</span>
-                <span>HOD: HOD2026001 / Hod@2026</span>
-                <span>Principal: PRI2026001 / Prin@2026</span>
-                <span>Director: DIR2026001 / Dir@2026</span>
-                <span>R&amp;D Dean: RND2026001 / Dean@2026</span>
-                <span>Exam Cell: EXM2026001 / Exam@2026</span>
-                <span>IQAC: IQA2026001 / Iqac@2026</span>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
@@ -465,19 +387,122 @@ function App() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<UnifiedLoginPage />} />
         <Route path="/login/:role" element={<UnifiedLoginPage />} />
-        <Route path="/student" element={<StudentDashboard />} />
-        <Route path="/guide" element={<GuideDashboard />} />
-        <Route path="/coordinator" element={<CoordinatorDashboard />} />
-        <Route path="/hod" element={<HodDashboard />} />
-        <Route path="/principal" element={<PrincipalDashboard />} />
-        <Route path="/director" element={<DirectorDashboard />} />
-        <Route path="/rd-dean" element={<RdDeanDashboard />} />
-        <Route path="/exam-cell" element={<ExamCellDashboard />} />
-        <Route path="/iqac" element={<IqacDashboard />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/registration-success" element={<RegistrationConfirmationPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-initiated" element={<ResetInitiationPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
+
+        <Route
+          path="/student"
+          element={
+            <ProtectedRoute requiredPage="/student">
+              <StudentDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/guide"
+          element={
+            <ProtectedRoute requiredPage="/guide">
+              <GuideDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/coordinator"
+          element={
+            <ProtectedRoute requiredPage="/hod-coordinator">
+              <CoordinatorDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/hod"
+          element={
+            <ProtectedRoute requiredPage="/hod-coordinator">
+              <HodDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/hod-coordinator"
+          element={
+            <ProtectedRoute requiredPage="/hod-coordinator">
+              <HodCoordinatorPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/principal"
+          element={
+            <ProtectedRoute requiredPage="/principal-director">
+              <PrincipalDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/director"
+          element={
+            <ProtectedRoute requiredPage="/principal-director">
+              <DirectorDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/principal-director"
+          element={
+            <ProtectedRoute requiredPage="/principal-director">
+              <PrincipalDirectorPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/rd-dean"
+          element={
+            <ProtectedRoute requiredPage="/rd-iqac">
+              <RdDeanDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/iqac"
+          element={
+            <ProtectedRoute requiredPage="/rd-iqac">
+              <IqacDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/rd-iqac"
+          element={
+            <ProtectedRoute requiredPage="/rd-iqac">
+              <RdIqacPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/exam-cell"
+          element={
+            <ProtectedRoute requiredPage="/exam-cell">
+              <ExamCellDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/super-admin"
+          element={
+            <ProtectedRoute requiredPage="/super-admin">
+              <SuperAdminDashboard />
+            </ProtectedRoute>
+          }
+        />
+
         <Route path="/modules/:moduleId" element={<CoreModulePage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );
 }
+
 export default App;
