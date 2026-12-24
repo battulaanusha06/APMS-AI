@@ -26,3 +26,28 @@ class PasswordResetToken(Base):
     email = Column(String, index=True, nullable=False)
     token = Column(String, unique=True, index=True, nullable=False)
     expires_at = Column(DateTime, nullable=False)
+
+
+class Batch(Base):
+    __tablename__ = "batches"
+    id = Column(Integer, primary_key=True, index=True)
+    batch_id = Column(String, unique=True, index=True, nullable=False)
+    section = Column(String, default="CSM-I")
+    title = Column(String, default="")
+    domain = Column(String, default="")
+    guide_name = Column(String, default="")
+    rolls_json = Column(String, default="[]")
+    allocation_status = Column(String, default="Confirmed")
+
+class WeeklySubmission(Base):
+    __tablename__ = "weekly_submissions"
+    id = Column(Integer, primary_key=True, index=True)
+    batch_id = Column(String, index=True, nullable=False)
+    week = Column(Integer, nullable=False)
+    submitted_by = Column(String, nullable=False)
+    date = Column(String, nullable=False)
+    work_completed = Column(String, nullable=False)
+    challenges = Column(String, default="")
+    next_plan = Column(String, nullable=False)
+    review_status = Column(String, default="Submitted")
+    remarks = Column(String, default="")

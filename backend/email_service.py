@@ -14,15 +14,26 @@ def send_email(to_email: str, subject: str, body: str):
     if not SMTP_EMAIL or not SMTP_PASSWORD:
         print(f"\n[EMAIL NOT CONFIGURED] To: {to_email} | Subject: {subject}\n{body}\n")
         return False
+
     msg = MIMEMultipart()
     msg["From"] = SMTP_EMAIL
     msg["To"] = to_email
     msg["Subject"] = subject
     msg.attach(MIMEText(body, "plain"))
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
-        server.login(SMTP_EMAIL, SMTP_PASSWORD)
-        server.send_message(msg)
-    return True
+
+    try:
+        with smtplib.SMTP("smtp.gmail.com", 587, timeout=15) as server:
+            server.ehlo()
+            server.starttls()
+            server.ehlo()
+            server.login(SMTP_EMAIL, SMTP_PASSWORD.replace(" ", ""))
+            server.send_message(msg)
+        print(f"[EMAIL SENT] To: {to_email} | Subject: {subject}")
+        return True
+    except Exception as e:
+        print(f"\n[EMAIL BLOCKED/FAILED] {e}")
+        print(f"[EMAIL PREVIEW] To: {to_email} | Subject: {subject}\n{body}\n")
+        return False
 
 def send_reset_email(to_email: str, token: str):
     reset_link = f"{FRONTEND_URL}/reset-password?email={to_email}&token={token}"

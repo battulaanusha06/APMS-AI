@@ -18,12 +18,41 @@ export default function StudentDashboard() {
     catch { return {}; }
   })();
   const isSuperAdmin = currentUser.role === "Super Admin";
+  useEffect(() => {
+    if (isSuperAdmin || !currentUser?.college_id) return;
+    fetch(`http://127.0.0.1:8000/api/batches/by-student/${encodeURIComponent(currentUser.college_id)}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (data && data.batchId) {
+          setBatchInfo(data);
+          if (data.title) setProjectTitle(data.title);
+          if (data.domain) setProjectDomain(data.domain);
+          return fetch(`http://127.0.0.1:8000/api/submissions/${encodeURIComponent(data.batchId)}`)
+            .then((sr) => sr.json())
+            .then((subs) => {
+              if (Array.isArray(subs)) setSubmittedReports(subs);
+            });
+        }
+      })
+      .catch(() => {});
+  }, [currentUser?.college_id, isSuperAdmin]);
+
   const handleSaveProjectTitle = (e) => {
     e.preventDefault();
     if (!titleDraft.trim()) return;
     setProjectTitle(titleDraft.trim());
     setTitleEditing(false);
-    setStudentNotice("Project title saved locally. Waiting for coordinator/guide verification.");
+    if (batchInfo?.batchId) {
+      fetch(`http://127.0.0.1:8000/api/batches/${encodeURIComponent(batchInfo.batchId)}/title`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: titleDraft.trim(), domain: projectDomain })
+      })
+        .then(() => setStudentNotice("Shared project title saved for all members of " + batchInfo.batchId + "."))
+        .catch(() => setStudentNotice("Saved locally; could not reach backend."));
+    } else {
+      setStudentNotice("Project title saved locally. Waiting for coordinator/guide verification.");
+    }
   };
 
   const handleSubmitWeeklyProgress = (e) => {
@@ -49,7 +78,25 @@ export default function StudentDashboard() {
     setChallenges("");
     setNextPlan("");
     setWeekNum((w) => w + 1);
-    setStudentNotice("Week " + weekNum + " progress submitted successfully and awaiting guide review.");
+    if (batchInfo?.batchId) {
+      fetch("http://127.0.0.1:8000/api/submissions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          batch_id: batchInfo.batchId,
+          week: weekNum,
+          submitted_by: currentUser.name || currentUser.college_id || "Student",
+          date: today,
+          work_completed: workDone.trim(),
+          challenges: challenges.trim(),
+          next_plan: nextPlan.trim()
+        })
+      })
+        .then(() => setStudentNotice("Week " + weekNum + " submitted and synced to all members of " + batchInfo.batchId + "!"))
+        .catch(() => setStudentNotice("Saved locally; backend sync failed."));
+    } else {
+      setStudentNotice("Week " + weekNum + " progress submitted successfully and awaiting guide review.");
+    }
   };
   const [adminEditMode, setAdminEditMode] = useState(true);
   const [projectTitle, setProjectTitle] = useState("");
@@ -62,6 +109,7 @@ export default function StudentDashboard() {
   const [nextPlan, setNextPlan] = useState("");
   const [submittedReports, setSubmittedReports] = useState([]);
   const [studentNotice, setStudentNotice] = useState("");
+  const [batchInfo, setBatchInfo] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   useEffect(() => {
     document.body.style.overflow = mobileMenuOpen ? "hidden" : "";
