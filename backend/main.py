@@ -1,7 +1,6 @@
 ﻿import re
 import secrets
 from datetime import datetime, timedelta
-from typing import List
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, EmailStr
@@ -14,7 +13,7 @@ from email_service import send_registration_email, send_reset_email
 
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="APMS-AI Portal Backend")
+app = FastAPI(title="APMS-AI Backend")
 
 app.add_middleware(
     CORSMiddleware,
@@ -25,30 +24,6 @@ app.add_middleware(
 )
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-
-ALL_PAGES = [
-    "/student",
-    "/guide",
-    "/hod-coordinator",
-    "/principal-director",
-    "/exam-cell",
-    "/rd-iqac",
-]
-
-def default_pages_for_role(role: str) -> str:
-    mapping = {
-        "Student": ["/student"],
-        "Guide": ["/guide"],
-        "Coordinator": ["/hod-coordinator"],
-        "HOD": ["/hod-coordinator", "/guide"],
-        "Principal": ["/principal-director"],
-        "Director": ["/principal-director"],
-        "Exam Cell": ["/exam-cell"],
-        "R&D Dean": ["/rd-iqac"],
-        "IQAC": ["/rd-iqac"],
-        "Super Admin": ALL_PAGES + ["/super-admin"],
-    }
-    return ",".join(mapping.get(role, []))
 
 def hash_password(password: str) -> str:
     return pwd_context.hash(password)
@@ -82,8 +57,6 @@ def seed_super_admin():
                 department="Administration",
                 role="Super Admin",
                 password_hash=hash_password("Admin@2026"),
-                is_approved=True,
-                allowed_pages=default_pages_for_role("Super Admin"),
             ))
             db.commit()
     finally:
@@ -116,13 +89,9 @@ class ResetPasswordRequest(BaseModel):
     new_password: str
     confirm_password: str
 
-class UpdateAccessRequest(BaseModel):
-    is_approved: bool
-    allowed_pages: List[str]
-
 @app.get("/")
 def root():
-    return {"status": "APMS-AI Portal Backend Running"}
+    return {"status": "APMS-AI Backend Running"}
 
 @app.post("/api/register")
 def register_user(req: RegisterRequest, db: Session = Depends(get_db)):
@@ -138,7 +107,6 @@ def register_user(req: RegisterRequest, db: Session = Depends(get_db)):
     if db.query(User).filter(User.college_id == req.college_id.strip()).first():
         raise HTTPException(status_code=400, detail="College ID already registered.")
 
-    role_clean = req.role.strip()
     user = User(
         username=req.username.strip(),
         first_name=req.first_name.strip(),
@@ -147,11 +115,9 @@ def register_user(req: RegisterRequest, db: Session = Depends(get_db)):
         email=req.email.strip().lower(),
         mobile=req.mobile.strip(),
         department=req.department.strip(),
-        role=role_clean,
+        role=req.role.strip(),
         password_hash=hash_password(req.password),
-        is_approved=True,
-        allowed_pages=default_pages_for_role(role_clean),
-    )
+)
     db.add(user)
     db.commit()
     db.refresh(user)
@@ -163,9 +129,6 @@ def login_user(req: LoginRequest, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.username == req.username.strip()).first()
     if not user or not verify_password(req.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid username or password.")
-    if not user.is_approved:
-        raise HTTPException(status_code=403, detail="Your account is blocked/pending Super Admin approval.")
-    pages = [p for p in (user.allowed_pages or "").split(",") if p]
     return {
         "id": user.id,
         "username": user.username,
@@ -175,8 +138,6 @@ def login_user(req: LoginRequest, db: Session = Depends(get_db)):
         "email": user.email,
         "department": user.department,
         "role": user.role,
-        "is_approved": user.is_approved,
-        "allowed_pages": pages,
     }
 
 @app.post("/api/forgot-password")
@@ -224,23 +185,9 @@ def list_users(db: Session = Depends(get_db)):
             "mobile": u.mobile,
             "department": u.department,
             "role": u.role,
-            "is_approved": u.is_approved,
-            "allowed_pages": [p for p in (u.allowed_pages or "").split(",") if p],
         }
         for u in users
     ]
-
-@app.put("/api/admin/users/{user_id}/access")
-def update_user_access(user_id: int, req: UpdateAccessRequest, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.id == user_id).first()
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found.")
-    if user.role == "Super Admin":
-        raise HTTPException(status_code=400, detail="Cannot modify Super Admin access.")
-    user.is_approved = req.is_approved
-    user.allowed_pages = ",".join(req.allowed_pages)
-    db.commit()
-    return {"message": f"Updated access permissions for {user.username}."}
 
 @app.delete("/api/admin/users/{user_id}")
 def delete_user(user_id: int, db: Session = Depends(get_db)):
@@ -252,22 +199,3 @@ def delete_user(user_id: int, db: Session = Depends(get_db)):
     db.delete(user)
     db.commit()
     return {"message": f"User {user.username} deleted."}
-
-
-@app.get("/api/me/{user_id}")
-def get_current_user(user_id: int, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.id == user_id).first()
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
-    return {
-        "id": user.id,
-        "username": user.username,
-        "name": f"{user.first_name} {user.last_name}".strip(),
-        "college_id": user.college_id,
-        "email": user.email,
-        "mobile": user.mobile,
-        "department": user.department,
-        "role": user.role,
-        "is_approved": getattr(user, "is_approved", True),
-        "allowed_pages": getattr(user, "allowed_pages", []) if isinstance(getattr(user, "allowed_pages", []), list) else [],
-    }
